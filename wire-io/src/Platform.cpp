@@ -258,7 +258,14 @@ int readByte() {
 #if defined(_WIN32)
     static std::string pending;
     if (!gRaw) {
-        return std::getchar();
+        const HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+        if (GetFileType(input) != FILE_TYPE_PIPE) {
+            return std::getchar();
+        }
+        // Unbuffered, so that what `waitForInput` peeks is all there is left to read.
+        unsigned char piped = 0;
+        DWORD got = 0;
+        return ReadFile(input, &piped, 1, &got, nullptr) != 0 && got == 1 ? piped : -1;
     }
     while (pending.empty()) {
         wchar_t units[2]{};
@@ -292,6 +299,15 @@ bool waitForInput(const std::chrono::milliseconds timeout) {
         return true;
     }
     DWORD mode = 0;
+    if (GetFileType(input) == FILE_TYPE_PIPE) {
+        // A pipe handle is always signalled; a failed peek means it closed, which the read reports.
+        DWORD available = 0;
+        if (PeekNamedPipe(input, nullptr, 0, nullptr, &available, nullptr) == 0 || available > 0) {
+            return true;
+        }
+        Sleep(static_cast<DWORD>(timeout.count()));
+        return false;
+    }
     if (GetConsoleMode(input, &mode) == 0) {
         return WaitForSingleObject(input, static_cast<DWORD>(timeout.count())) == WAIT_OBJECT_0;
     }
