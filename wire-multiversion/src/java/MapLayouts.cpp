@@ -84,7 +84,7 @@ constexpr std::int32_t kLastBefore113 = 9;
 }
 
 [[nodiscard]] std::optional<std::int32_t> typeFor(std::int32_t type, std::int32_t farEnd) {
-    if (farEnd >= versions::kNative) {
+    if (farEnd >= versions::kV26_3) {
         return type;
     }
     if (type >= kFirstNew) {

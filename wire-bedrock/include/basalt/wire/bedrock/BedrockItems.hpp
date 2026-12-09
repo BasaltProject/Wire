@@ -41,4 +41,25 @@ struct ItemStandIn {
 
 [[nodiscard]] const ItemName* bedrockItem(std::string_view javaItem);
 
+struct ItemDefinitionRow {
+    std::string_view name;
+    std::int32_t version = 2;
+    bool componentBased = false;
+    std::uint32_t begin = 0;
+    std::uint32_t size = 0;
+};
+
+struct ItemDefinition {
+    std::int32_t version = 2;
+    bool componentBased = false;
+    std::span<const std::uint8_t> components;
+};
+
+[[nodiscard]] std::span<const ItemDefinitionRow> bedrockItemDefinitionRows();
+
+[[nodiscard]] std::span<const std::uint8_t> bedrockItemDefinitionBlob();
+
+/// What a client of this protocol is told about an item: its version, whether it is data, and its components.
+[[nodiscard]] ItemDefinition bedrockItemDefinition(std::string_view name, int protocol);
+
 } // namespace basalt::wire::bedrock

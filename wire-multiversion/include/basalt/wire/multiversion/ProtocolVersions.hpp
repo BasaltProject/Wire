@@ -21,7 +21,8 @@ struct ProtocolVersion {
 namespace protocolVersions {
 
 /// The version this build speaks without translating anything.
-inline constexpr std::int32_t kNative = 777;
+inline constexpr std::int32_t kV26_3 = 777;
+inline constexpr std::int32_t kNative = 778;
 
 inline constexpr std::int32_t kV1_8 = 47;
 inline constexpr std::int32_t kV1_9 = 107;

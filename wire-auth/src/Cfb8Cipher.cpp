@@ -34,8 +34,10 @@ Cfb8Cipher& Cfb8Cipher::operator=(Cfb8Cipher&&) noexcept = default;
 
 Cfb8Cipher::~Cfb8Cipher() = default;
 
-std::optional<Cfb8Cipher> Cfb8Cipher::create(std::span<const std::uint8_t> key) {
-    if (key.size() != kBlockSize) {
+std::optional<Cfb8Cipher> Cfb8Cipher::create(std::span<const std::uint8_t> key) { return create(key, key); }
+
+std::optional<Cfb8Cipher> Cfb8Cipher::create(std::span<const std::uint8_t> key, std::span<const std::uint8_t> iv) {
+    if (key.size() != kBlockSize || iv.size() != kBlockSize) {
         return std::nullopt;
     }
 
@@ -43,7 +45,7 @@ std::optional<Cfb8Cipher> Cfb8Cipher::create(std::span<const std::uint8_t> key) 
     if (mbedtls_aes_setkey_enc(&cipher.schedule_->context, key.data(), 128) != 0) {
         return std::nullopt;
     }
-    std::memcpy(cipher.register_.data(), key.data(), kBlockSize);
+    std::memcpy(cipher.register_.data(), iv.data(), kBlockSize);
     return cipher;
 }
 

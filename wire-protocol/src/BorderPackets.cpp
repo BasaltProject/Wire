@@ -108,12 +108,22 @@ std::optional<TickingStepPacket> TickingStepPacket::read(io::ByteBuffer& buffer)
 void TransferPacket::write(io::ByteBuffer& buffer) const {
     writeString(buffer, host);
     varInt::write(buffer, port);
+    varInt::write(buffer, static_cast<std::int32_t>(properties.size()));
+    for (const auto& [key, value] : properties) {
+        writeString(buffer, key);
+        writeString(buffer, value);
+    }
 }
 
 std::optional<TransferPacket> TransferPacket::read(io::ByteBuffer& buffer) {
     TransferPacket packet;
     packet.host = readString(buffer);
     packet.port = varInt::read(buffer);
+    const std::int32_t count = readCollectionSize(buffer, 2);
+    for (std::int32_t i = 0; i < count && !buffer.failed(); ++i) {
+        std::string key = readString(buffer);
+        packet.properties.emplace_back(std::move(key), readString(buffer));
+    }
     return finish(buffer, std::move(packet));
 }
 

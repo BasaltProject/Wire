@@ -60,7 +60,7 @@ void writeDisplay(io::ByteBuffer& output, const play::AdvancementEntry& entry, s
         protocol::writeString(output, backgroundFor(*display.background, farEnd));
     }
     // Before 26.3 the position lived inside the display.
-    if (farEnd < versions::kNative) {
+    if (farEnd < versions::kV26_3) {
         output.writeFloat(entry.x);
         output.writeFloat(entry.y);
     }
@@ -102,7 +102,7 @@ void writeEntry(io::ByteBuffer& output, const play::AdvancementEntry& entry, std
     if (farEnd >= versions::kV1_20) {
         protocol::writeBoolean(output, entry.sendsTelemetryEvent);
     }
-    if (farEnd >= versions::kNative) {
+    if (farEnd >= versions::kV26_3) {
         output.writeFloat(entry.x);
         output.writeFloat(entry.y);
     }

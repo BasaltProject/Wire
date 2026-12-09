@@ -6,10 +6,13 @@
 
 namespace basalt::wire::multiversion::java {
 
-void LoginFields::SpawnFields::write(io::ByteBuffer& output, bool withSeaLevel, bool varIntGamemodes) const {
+void LoginFields::SpawnFields::write(io::ByteBuffer& output, bool withSeaLevel, bool varIntGamemodes,
+                                     bool withSeed) const {
     protocol::varInt::write(output, dimension);
     protocol::writeString(output, dimensionName);
-    output.writeLong(hashedSeed);
+    if (withSeed) {
+        output.writeLong(hashedSeed);
+    }
     if (varIntGamemodes) {
         protocol::varInt::write(output, gamemode);
         protocol::varInt::write(output, previousGamemode + 1);
@@ -17,7 +20,9 @@ void LoginFields::SpawnFields::write(io::ByteBuffer& output, bool withSeaLevel, 
         output.writeByte(static_cast<std::uint8_t>(gamemode));
         output.writeByte(static_cast<std::uint8_t>(previousGamemode));
     }
-    protocol::writeBoolean(output, debug);
+    if (withSeed) {
+        protocol::writeBoolean(output, debug);
+    }
     protocol::writeBoolean(output, flat);
     protocol::writeBoolean(output, deathDimension.has_value());
     if (deathDimension.has_value()) {
@@ -30,12 +35,14 @@ void LoginFields::SpawnFields::write(io::ByteBuffer& output, bool withSeaLevel, 
     }
 }
 
-LoginFields::SpawnFields LoginFields::SpawnFields::read(io::ByteBuffer& input, bool withSeaLevel,
-                                                        bool varIntGamemodes) {
+LoginFields::SpawnFields LoginFields::SpawnFields::read(io::ByteBuffer& input, bool withSeaLevel, bool varIntGamemodes,
+                                                        bool withSeed) {
     SpawnFields fields;
     fields.dimension = protocol::varInt::read(input);
     fields.dimensionName = protocol::readString(input);
-    fields.hashedSeed = input.readLong();
+    if (withSeed) {
+        fields.hashedSeed = input.readLong();
+    }
     if (varIntGamemodes) {
         fields.gamemode = protocol::varInt::read(input);
         // parity: GameType.OPTIONAL_STREAM_CODEC.
@@ -44,7 +51,7 @@ LoginFields::SpawnFields LoginFields::SpawnFields::read(io::ByteBuffer& input, b
         fields.gamemode = input.readByte();
         fields.previousGamemode = input.readByte();
     }
-    fields.debug = input.readByte() != 0;
+    fields.debug = withSeed && input.readByte() != 0;
     fields.flat = input.readByte() != 0;
     if (input.readByte() != 0) {
         fields.deathDimension = protocol::readString(input);
@@ -57,7 +64,8 @@ LoginFields::SpawnFields LoginFields::SpawnFields::read(io::ByteBuffer& input, b
     return fields;
 }
 
-void LoginFields::write(io::ByteBuffer& output, bool withOnlineMode, bool withSeaLevel, bool varIntGamemodes) const {
+void LoginFields::write(io::ByteBuffer& output, bool withOnlineMode, bool withSeaLevel, bool varIntGamemodes,
+                        bool withSeed) const {
     output.writeInt(entityId);
     protocol::writeBoolean(output, hardcore);
     protocol::varInt::write(output, static_cast<std::int32_t>(worldNames.size()));
@@ -70,14 +78,15 @@ void LoginFields::write(io::ByteBuffer& output, bool withOnlineMode, bool withSe
     protocol::writeBoolean(output, reducedDebugInfo);
     protocol::writeBoolean(output, respawnScreen);
     protocol::writeBoolean(output, limitedCrafting);
-    spawn.write(output, withSeaLevel, varIntGamemodes);
+    spawn.write(output, withSeaLevel, varIntGamemodes, withSeed);
     if (withOnlineMode) {
         protocol::writeBoolean(output, onlineMode);
     }
     protocol::writeBoolean(output, enforcesSecureChat);
 }
 
-LoginFields LoginFields::read(io::ByteBuffer& input, bool withOnlineMode, bool withSeaLevel, bool varIntGamemodes) {
+LoginFields LoginFields::read(io::ByteBuffer& input, bool withOnlineMode, bool withSeaLevel, bool varIntGamemodes,
+                              bool withSeed) {
     LoginFields fields;
     fields.entityId = input.readInt();
     fields.hardcore = input.readByte() != 0;
@@ -91,7 +100,7 @@ LoginFields LoginFields::read(io::ByteBuffer& input, bool withOnlineMode, bool w
     fields.reducedDebugInfo = input.readByte() != 0;
     fields.respawnScreen = input.readByte() != 0;
     fields.limitedCrafting = input.readByte() != 0;
-    fields.spawn = SpawnFields::read(input, withSeaLevel, varIntGamemodes);
+    fields.spawn = SpawnFields::read(input, withSeaLevel, varIntGamemodes, withSeed);
     if (withOnlineMode) {
         fields.onlineMode = input.readByte() != 0;
     }

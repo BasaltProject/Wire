@@ -393,6 +393,21 @@ std::optional<RemoveMobEffectPacket> RemoveMobEffectPacket::read(io::ByteBuffer&
 // parity: PositionPath.Type.LINEAR.
 constexpr std::int32_t kLinearPath = 0;
 
+void AddEntityMotionPacket::write(io::ByteBuffer& buffer) const {
+    varInt::write(buffer, entityId);
+    lowPrecisionVec3::write(buffer, x, y, z);
+}
+
+std::optional<AddEntityMotionPacket> AddEntityMotionPacket::read(io::ByteBuffer& buffer) {
+    AddEntityMotionPacket packet;
+    packet.entityId = varInt::read(buffer);
+    const std::array<double, 3> motion = lowPrecisionVec3::read(buffer);
+    packet.x = motion[0];
+    packet.y = motion[1];
+    packet.z = motion[2];
+    return buffer.failed() ? std::nullopt : std::optional{packet};
+}
+
 void EntityPositionSyncPacket::write(io::ByteBuffer& buffer) const {
     varInt::write(buffer, entityId);
     varInt::write(buffer, kLinearPath);
@@ -401,6 +416,7 @@ void EntityPositionSyncPacket::write(io::ByteBuffer& buffer) const {
     buffer.writeDouble(z);
     buffer.writeFloat(yaw);
     buffer.writeFloat(pitch);
+    buffer.writeFloat(headYaw);
     writeBoolean(buffer, onGround);
 }
 
@@ -420,9 +436,11 @@ std::optional<EntityPositionSyncPacket> EntityPositionSyncPacket::read(io::ByteB
             packet.z = buffer.readDouble();
             static_cast<void>(varInt::read(buffer));
         }
+        static_cast<void>(readBoolean(buffer));
     }
     packet.yaw = buffer.readFloat();
     packet.pitch = buffer.readFloat();
+    packet.headYaw = buffer.readFloat();
     packet.onGround = readBoolean(buffer);
     return buffer.failed() ? std::nullopt : std::optional{packet};
 }

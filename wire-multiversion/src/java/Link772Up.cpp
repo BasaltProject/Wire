@@ -1,4 +1,5 @@
 #include <basalt/wire/common/SafeInt.hpp>
+#include <basalt/wire/multiversion/java/Explode777.hpp>
 #include <basalt/wire/multiversion/java/JavaTranslators.hpp>
 #include <basalt/wire/multiversion/java/Link772Up.hpp>
 #include <basalt/wire/multiversion/java/LoginFields.hpp>
@@ -119,7 +120,7 @@ bool Link772Up::clientbound(ProtocolState state, MutablePacket& packet) {
         }
     } else if (id == explode) {
         io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
-        play::ExplodePacket explosion;
+        Explode777 explosion;
         explosion.x = input.readDouble();
         explosion.y = input.readDouble();
         explosion.z = input.readDouble();

@@ -24,9 +24,9 @@ namespace basalt::wire::protocol::play {
 
 struct SpawnEntityPacket {
     static constexpr std::int32_t kId = 0x01;
-    /// The protocol id of `minecraft:item` in the real 26.3 entity type registry.
-    static constexpr std::int32_t kItemEntityType = 72;
-    static constexpr std::int32_t kPlayerEntityType = 159;
+    /// The protocol id of `minecraft:item` in the 26.4 entity type registry.
+    static constexpr std::int32_t kItemEntityType = 74;
+    static constexpr std::int32_t kPlayerEntityType = 161;
 
     std::int32_t entityId = 0;
     common::Uuid uuid;
@@ -72,7 +72,7 @@ enum class RegistryHolder : std::int32_t {
 };
 
 struct SetEntityDataPacket {
-    static constexpr std::int32_t kId = 0x65;
+    static constexpr std::int32_t kId = 0x66;
 
     static constexpr std::uint8_t kItemStackIndex = 8;
     static constexpr std::uint8_t kItemFrameStackIndex = 9;

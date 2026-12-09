@@ -24,8 +24,8 @@ public:
     /// A chunk's blocks as this server sent them, read on the first block entity that needs its state.
     class Chunk {
     public:
-        Chunk(std::span<const std::uint8_t> sections, bool countsFluids)
-            : sections_(sections), countsFluids_(countsFluids) {}
+        Chunk(std::span<const std::uint8_t> sections, bool countsFluids, bool blockBiomes)
+            : sections_(sections), countsFluids_(countsFluids), blockBiomes_(blockBiomes) {}
 
         [[nodiscard]] std::optional<std::int32_t> at(std::uint8_t packedXZ, std::int32_t y) const;
 
@@ -34,6 +34,7 @@ public:
 
         std::span<const std::uint8_t> sections_;
         bool countsFluids_;
+        bool blockBiomes_;
         mutable bool read_ = false;
         mutable std::vector<std::vector<std::int32_t>> blocks_;
         mutable std::int32_t minY_ = 0;

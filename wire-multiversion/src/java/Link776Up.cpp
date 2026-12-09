@@ -1,8 +1,12 @@
+#include <basalt/wire/multiversion/ProtocolVersions.hpp>
+#include <basalt/wire/multiversion/java/Commands777.hpp>
+#include <basalt/wire/multiversion/java/JavaTranslators.hpp>
 #include <basalt/wire/multiversion/java/Link776Up.hpp>
 #include <basalt/wire/multiversion/java/LoginFields.hpp>
 #include <basalt/wire/multiversion/java/LongMaskLight.hpp>
 #include <basalt/wire/multiversion/java/NewRegistries776.hpp>
 #include <basalt/wire/multiversion/java/Tables776.hpp>
+#include <basalt/wire/multiversion/java/Tables777.hpp>
 #include <basalt/wire/protocol/ProtocolBuffer.hpp>
 #include <basalt/wire/protocol/VarInt.hpp>
 #include <basalt/wire/protocol/configuration/ConfigurationPackets.hpp>
@@ -33,9 +37,9 @@ using protocol::ProtocolState;
 using Shape = play::ParticleOptionShape;
 
 /// parity: the three move packets of 26.3, which have no struct here because the server never sends them.
-constexpr std::int32_t kMoveEntityPos = 54;
-constexpr std::int32_t kMoveEntityPosRot = 55;
-constexpr std::int32_t kMoveEntityRot = 57;
+constexpr std::int32_t kMoveEntityPos = 55;
+constexpr std::int32_t kMoveEntityPosRot = 56;
+constexpr std::int32_t kMoveEntityRot = 58;
 
 constexpr std::int32_t kOlderDialogParser = 55;
 constexpr std::int32_t kOlderUuidParser = 56;
@@ -101,10 +105,12 @@ struct Link776Up::Ids {
     std::int32_t brewingMenu;
 
     Ids() {
-        const PacketIdTables& packets = tables776().packets;
-        const auto clientbound = [&](std::int32_t id) { return packets.toOlder(ProtocolState::Play, id); };
-        const auto serverbound = [&](std::int32_t id) { return packets.serverboundToOlder(ProtocolState::Play, id); };
-        const auto config = [&](std::int32_t id) { return packets.toOlder(ProtocolState::Configuration, id); };
+        const auto at = [](ProtocolState state, bool toClient, std::int32_t id) {
+            return javaTranslators::packetIdAt(protocolVersions::kV26_2, state, toClient, id);
+        };
+        const auto clientbound = [&](std::int32_t id) { return at(ProtocolState::Play, true, id); };
+        const auto serverbound = [&](std::int32_t id) { return at(ProtocolState::Play, false, id); };
+        const auto config = [&](std::int32_t id) { return at(ProtocolState::Configuration, true, id); };
         loginPlay = clientbound(play::LoginPlayPacket::kId);
         respawn = clientbound(play::RespawnPacket::kId);
         animate = clientbound(play::AnimatePacket::kId);
@@ -129,7 +135,7 @@ struct Link776Up::Ids {
         playerAction = serverbound(play::ServerboundPlayerActionPacket::kId);
         positionLook = serverbound(play::ServerboundPositionLookPacket::kId);
         signUpdate = serverbound(play::SignUpdatePacket::kId);
-        brewingMenu = tables776().menu.map(play::menuType::kBrewingStand);
+        brewingMenu = tables776().menu.map(tables777().menu.map(play::menuType::kBrewingStand));
     }
 };
 
@@ -166,7 +172,8 @@ bool Link776Up::clientbound(ProtocolState state, MutablePacket& packet) {
         const std::int32_t entityId = protocol::varInt::read(input);
         const std::uint8_t action = input.readByte();
         if (action == 0 || action == 3) {
-            packet.overrideId(play::SwingAnimationPacket::kId);
+            packet.overrideId(javaTranslators::packetIdAt(protocolVersions::kV26_3, ProtocolState::Play, true,
+                                                          play::SwingAnimationPacket::kId));
             encode(packet, [&](io::ByteBuffer& out) {
                 play::SwingAnimationPacket{.entityId = entityId, .hand = action == 0 ? 0 : 1, .animation = {}}.write(
                     out);
@@ -239,21 +246,23 @@ bool Link776Up::clientbound(ProtocolState state, MutablePacket& packet) {
             data(kFuelSlot, kDefaultFuel);
         }
     } else if (id == ids_->commands) {
-        auto commands = decode(packet, [](io::ByteBuffer& in) { return play::CommandsPacket::read(in); });
+        auto commands = decode(packet, [](io::ByteBuffer& in) { return commands777::CommandsPacket::read(in); });
         if (!commands.has_value()) {
             return true;
         }
-        for (play::CommandNodeData& node : commands->nodes) {
+        for (commands777::CommandNodeData& node : commands->nodes) {
             if (!node.parser.has_value()) {
                 continue;
             }
-            if (const auto* registry = node.parser->as<play::ArgumentParser::RegistryProperties>();
+            if (const auto* registry = node.parser->as<commands777::ArgumentParser::RegistryProperties>();
                 registry != nullptr && registry->registry == "minecraft:worldgen/configured_feature") {
-                node.parser = play::ArgumentParser{play::argumentType::kFeature, play::ArgumentParser::None{}};
+                node.parser = commands777::ArgumentParser{commands777::argumentType::kFeature,
+                                                          commands777::ArgumentParser::None{}};
             } else if (node.parser->registryId() == kOlderDialogParser) {
-                node.parser = play::ArgumentParser{play::argumentType::kDialog, node.parser->properties()};
+                node.parser =
+                    commands777::ArgumentParser{commands777::argumentType::kDialog, node.parser->properties()};
             } else if (node.parser->registryId() == kOlderUuidParser) {
-                node.parser = play::ArgumentParser{play::argumentType::kUuid, node.parser->properties()};
+                node.parser = commands777::ArgumentParser{commands777::argumentType::kUuid, node.parser->properties()};
             }
         }
         encode(packet, [&](io::ByteBuffer& out) { commands->write(out); });

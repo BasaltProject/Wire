@@ -32,7 +32,7 @@ struct MapColorPatch {
 };
 
 struct MapItemDataPacket {
-    static constexpr std::int32_t kId = 0x34;
+    static constexpr std::int32_t kId = 0x35;
 
     std::int32_t mapId = 0;
     std::int8_t scale = 0;

@@ -34,7 +34,7 @@ struct Heightmap {
 
 /// The chunk-load-start event goes right before chunk data on join: without it the loading screen never dismisses.
 struct GameEventPacket {
-    static constexpr std::int32_t kId = 0x27;
+    static constexpr std::int32_t kId = 0x28;
     static constexpr std::uint8_t kStartRaining = 1;
     static constexpr std::uint8_t kStopRaining = 2;
     static constexpr std::uint8_t kChangeGameMode = 3;
@@ -78,7 +78,7 @@ struct LightData {
 };
 
 struct MapChunkPacket {
-    static constexpr std::int32_t kId = 0x2e;
+    static constexpr std::int32_t kId = 0x2f;
 
     std::int32_t x = 0;
     std::int32_t z = 0;
@@ -93,10 +93,10 @@ struct MapChunkPacket {
     friend bool operator==(const MapChunkPacket&, const MapChunkPacket&) = default;
 };
 
-inline constexpr std::int32_t kChunkBatchStartId = 0x0c;
+inline constexpr std::int32_t kChunkBatchStartId = 0x0d;
 
 struct ForgetLevelChunkPacket {
-    static constexpr std::int32_t kId = 0x26;
+    static constexpr std::int32_t kId = 0x27;
 
     std::int32_t chunkX = 0;
     std::int32_t chunkZ = 0;
@@ -108,7 +108,7 @@ struct ForgetLevelChunkPacket {
 };
 
 struct ChunkBatchFinishedPacket {
-    static constexpr std::int32_t kId = 0x0b;
+    static constexpr std::int32_t kId = 0x0c;
 
     std::int32_t batchSize = 0;
 
@@ -131,7 +131,7 @@ struct ChunkBatchReceivedPacket {
 };
 
 struct UpdateLightPacket {
-    static constexpr std::int32_t kId = 0x31;
+    static constexpr std::int32_t kId = 0x32;
 
     std::int32_t chunkX = 0;
     std::int32_t chunkZ = 0;
@@ -145,7 +145,7 @@ struct UpdateLightPacket {
 
 /// Clientbound, id 0x60: which chunk is the centre of the client's loaded area.
 struct SetChunkCacheCenterPacket {
-    static constexpr std::int32_t kId = 0x60;
+    static constexpr std::int32_t kId = 0x61;
 
     std::int32_t chunkX = 0;
     std::int32_t chunkZ = 0;
@@ -158,7 +158,7 @@ struct SetChunkCacheCenterPacket {
 
 /// It has to match what the server actually sends, or the client waits for chunks that never arrive.
 struct SetChunkCacheRadiusPacket {
-    static constexpr std::int32_t kId = 0x61;
+    static constexpr std::int32_t kId = 0x62;
 
     std::int32_t radius = 0;
 
@@ -170,7 +170,7 @@ struct SetChunkCacheRadiusPacket {
 
 /// Clientbound, id 0x71: the server's simulation distance.
 struct SetSimulationDistancePacket {
-    static constexpr std::int32_t kId = 0x71;
+    static constexpr std::int32_t kId = 0x72;
 
     std::int32_t simulationDistance = 0;
 
@@ -181,7 +181,7 @@ struct SetSimulationDistancePacket {
 };
 
 struct ClientboundBlockUpdatePacket {
-    static constexpr std::int32_t kId = 0x08;
+    static constexpr std::int32_t kId = 0x09;
 
     BlockPos pos;
     std::int32_t blockStateId = 0;
@@ -194,7 +194,7 @@ struct ClientboundBlockUpdatePacket {
 
 /// parity: `ClientboundAddTransientBlockPacket`; the client draws it until the next update there.
 struct AddTransientBlockPacket {
-    static constexpr std::int32_t kId = 0x25;
+    static constexpr std::int32_t kId = 0x26;
 
     BlockPos pos;
     std::int32_t blockStateId = 0;
@@ -216,7 +216,7 @@ struct ClockUpdate {
 
 /// Since 26.2 these are clocks, registry entries the dimension type points at, not a day-time number.
 struct SetTimePacket {
-    static constexpr std::int32_t kId = 0x73;
+    static constexpr std::int32_t kId = 0x74;
     /// parity: WorldClocks.
     static constexpr std::int32_t kOverworldClock = 0;
     static constexpr std::int32_t kEndClock = 1;
@@ -231,7 +231,7 @@ struct SetTimePacket {
 };
 
 struct ChangeDifficultyPacket {
-    static constexpr std::int32_t kId = 0x0a;
+    static constexpr std::int32_t kId = 0x0b;
 
     std::uint8_t difficulty = 0;
     bool locked = false;
@@ -243,7 +243,7 @@ struct ChangeDifficultyPacket {
 };
 
 struct SectionBlocksUpdatePacket {
-    static constexpr std::int32_t kId = 0x56;
+    static constexpr std::int32_t kId = 0x57;
 
     struct Change {
         std::int16_t position = 0;

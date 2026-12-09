@@ -32,4 +32,16 @@ bool bedrockItemNameKnown(const std::string_view name, const int protocol) {
     return bedrockItemStandIn(static_cast<std::int32_t>(found - palette.begin()), protocol) == nullptr;
 }
 
+ItemDefinition bedrockItemDefinition(const std::string_view name, const int protocol) {
+    if (protocol < 2259) {
+        return {};
+    }
+    const std::span<const ItemDefinitionRow> rows = bedrockItemDefinitionRows();
+    const auto found = std::ranges::lower_bound(rows, name, {}, &ItemDefinitionRow::name);
+    if (found == rows.end() || found->name != name) {
+        return {};
+    }
+    return {found->version, found->componentBased, bedrockItemDefinitionBlob().subspan(found->begin, found->size)};
+}
+
 } // namespace basalt::wire::bedrock

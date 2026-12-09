@@ -14,7 +14,7 @@ namespace basalt::wire::protocol::play {
 
 /// Clientbound, id 0x06: one block entity's data, for a change that is not a change of block.
 struct BlockEntityDataPacket {
-    static constexpr std::int32_t kId = 0x06;
+    static constexpr std::int32_t kId = 0x07;
 
     BlockPos pos;
     std::int32_t typeId = 0;
@@ -28,7 +28,7 @@ struct BlockEntityDataPacket {
 
 /// The bytes are named after the packet because each block reads them its own way.
 struct BlockEventPacket {
-    static constexpr std::int32_t kId = 0x07;
+    static constexpr std::int32_t kId = 0x08;
 
     BlockPos pos;
     std::uint8_t b0 = 0;
@@ -42,7 +42,7 @@ struct BlockEventPacket {
 };
 
 struct OpenSignEditorPacket {
-    static constexpr std::int32_t kId = 0x3d;
+    static constexpr std::int32_t kId = 0x3e;
 
     BlockPos pos;
     bool isFrontText = true;
@@ -177,7 +177,7 @@ struct TestInstanceBlockActionPacket {
 
 /// parity: `ClientboundTestInstanceBlockStatus`.
 struct TestInstanceBlockStatusPacket {
-    static constexpr std::int32_t kId = 0x81;
+    static constexpr std::int32_t kId = 0x82;
 
     text::Component status;
     std::optional<std::array<std::int32_t, 3>> size;

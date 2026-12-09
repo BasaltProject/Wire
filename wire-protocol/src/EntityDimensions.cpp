@@ -12,7 +12,7 @@ struct Row {
     float height;
 };
 
-constexpr std::array<Row, 161> kDimensions = {{
+constexpr std::array<Row, 163> kDimensions = {{
     {"acacia_boat", 1.375F, 0.5625F},
     {"acacia_chest_boat", 1.375F, 0.5625F},
     {"allay", 0.35F, 0.6F},
@@ -71,6 +71,7 @@ constexpr std::array<Row, 161> kDimensions = {{
     {"fishing_bobber", 0.25F, 0.25F},
     {"fox", 0.6F, 0.7F},
     {"frog", 0.5F, 0.5F},
+    {"frostbite", 0.6F, 1.95F},
     {"furnace_minecart", 0.98F, 0.7F},
     {"ghast", 4.0F, 4.0F},
     {"giant", 3.6F, 12.0F},
@@ -83,6 +84,7 @@ constexpr std::array<Row, 161> kDimensions = {{
     {"hopper_minecart", 0.98F, 0.7F},
     {"horse", 1.3964844F, 1.6F},
     {"husk", 0.6F, 1.95F},
+    {"ice_ball", 0.25F, 0.25F},
     {"illusioner", 0.6F, 1.95F},
     {"interaction", 0.0F, 0.0F},
     {"iron_golem", 1.4F, 2.7F},

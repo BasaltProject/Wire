@@ -4,6 +4,7 @@
 #include <basalt/wire/multiversion/ProtocolChain.hpp>
 #include <basalt/wire/multiversion/SubstitutionLabels.hpp>
 #include <basalt/wire/multiversion/java/EntityDataRewriter.hpp>
+#include <basalt/wire/multiversion/java/NativeLiving.hpp>
 #include <basalt/wire/protocol/play/EntityData.hpp>
 
 #include <cstdint>
@@ -22,7 +23,7 @@ public:
     /// Renumbers a spawn for the far end, or says to drop it.
     [[nodiscard]] bool spawn(MutablePacket& packet);
 
-    void player(std::int32_t entityId) { types_[entityId] = protocol::play::SpawnEntityPacket::kPlayerEntityType; }
+    void player(std::int32_t entityId) { types_[entityId] = kPlayerType; }
 
     void forget(std::span<const std::int32_t> entityIds);
 

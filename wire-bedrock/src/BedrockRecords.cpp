@@ -16,7 +16,7 @@ constexpr float kRecordPitch = 1.0F;
 
 void RecordSounds::started(const std::int32_t x, const std::int32_t y, const std::int32_t z,
                            const std::string_view javaSound) {
-    const std::string_view named = bedrockSoundName(javaSound);
+    const std::string_view named = bedrockSoundName(javaSound, protocol_);
     if (named.empty()) {
         return;
     }

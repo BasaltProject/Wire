@@ -2,6 +2,7 @@
 #include <basalt/wire/multiversion/ProtocolVersions.hpp>
 #include <basalt/wire/multiversion/java/EntityDataIndexes.hpp>
 #include <basalt/wire/multiversion/java/EntityDataTypes.hpp>
+#include <basalt/wire/multiversion/java/NativeLiving.hpp>
 #include <basalt/wire/multiversion/java/UpEntityData.hpp>
 #include <basalt/wire/nbt/NbtTag.hpp>
 #include <basalt/wire/protocol/ProtocolBuffer.hpp>
@@ -270,7 +271,7 @@ bool UpEntityData::clientbound(protocol::ProtocolState state, MutablePacket& pac
             io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
             const std::int32_t entityId = input.readInt();
             if (!input.failed()) {
-                types_[entityId] = play::SpawnEntityPacket::kPlayerEntityType;
+                types_[entityId] = kPlayerType;
             }
         } else if (packet.id == play::SpawnEntityPacket::kId) {
             io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
@@ -330,7 +331,7 @@ std::int32_t UpEntityData::nativeIndex(std::int32_t nativeType, std::int32_t ind
         return index;
     }
     // The links drop an index and close the gap; climbing opens the gap again, newest rule first.
-    for (std::int32_t step = backendVersion_; step < protocolVersions::kNative; ++step) {
+    for (std::int32_t step = backendVersion_; step < protocolVersions::kV26_3; ++step) {
         const auto dropped = std::ranges::find_if(kDroppedClimbing, [&](const ClimbRule& rule) {
             return rule.step == step && rule.index <= index && isAny(rule.types, nativeType);
         });

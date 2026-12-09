@@ -19,10 +19,10 @@ std::vector<std::uint8_t> encodeColumn(const ColumnShape& shape, const FillBlock
         blockEntities(tags);
 
     io::ByteBuffer biomeBytes{static_cast<std::size_t>(shape.sections) * 4};
-    BiomeQuarts quarts{};
+    BiomeBlocks sectionBiomes{};
     for (std::int32_t index = 0; index < shape.sections; ++index) {
-        biomes(index, quarts);
-        writeBiomeSection(biomeBytes, quarts);
+        biomes(index, sectionBiomes);
+        writeBiomeSection(biomeBytes, sectionBiomes);
     }
 
     io::ByteBuffer body;

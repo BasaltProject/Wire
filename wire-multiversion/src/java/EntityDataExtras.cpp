@@ -205,7 +205,7 @@ constexpr std::array<EntityDataExtra, 2> kExtras769 = {{
 constexpr std::int32_t kEffectParticles = 10;
 constexpr std::int32_t kEntityEffectParticle = 28;
 constexpr std::int32_t kRgb = 0xFFFFFF;
-constexpr std::array<std::int32_t, 1> kPlayer = {protocol::play::SpawnEntityPacket::kPlayerEntityType};
+constexpr std::array<std::int32_t, 1> kPlayer = {kPlayerType};
 
 /// parity: `LivingEntity.DATA_EFFECT_COLOR_ID`, one colour before 1.20.5 turned it into a list of particles.
 constexpr std::array<EntityDataExtra, 2> kExtras765 = {{

@@ -25,7 +25,7 @@ enum class ClientIntent : std::int32_t {
 /// parity: ClientIntentionPacket.
 struct HandshakePacket {
     static constexpr std::int32_t kId = 0;
-    static constexpr std::int32_t kMaxHostLength = 255;
+    static constexpr std::int32_t kMaxHostLength = 1024;
     /// What a host may run to under BungeeCord forwarding: a signed skin alone is over vanilla's 255.
     static constexpr std::int32_t kForwardedHostLength = 4096;
 

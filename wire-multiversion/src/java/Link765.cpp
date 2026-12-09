@@ -21,7 +21,7 @@ namespace {
 namespace play = protocol::play;
 
 /// parity: ClientboundServerDataPacket, numbered as this server does.
-constexpr std::int32_t kServerData = 88;
+constexpr std::int32_t kServerData = 89;
 
 /// The distance flag, position, offsets, speed and count that sit before the particle from 1.20.5.
 constexpr std::size_t kParticleHeadBytes = 1 + 3 * sizeof(double) + 4 * sizeof(float) + sizeof(std::int32_t);

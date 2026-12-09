@@ -6,12 +6,12 @@
 namespace basalt::wire::bedrock {
 
 /// The protocols this build speaks, oldest first.
-inline constexpr int kBedrockProtocols[] = {1001, 2168, 2169, 2193, 2225};
+inline constexpr int kBedrockProtocols[] = {2168, 2169, 2193, 2225, 2259};
 
-inline constexpr int kNativeBedrockProtocol = 2225;
+inline constexpr int kNativeBedrockProtocol = 2259;
 
 /// The game version the native protocol belongs to, as the server list shows it.
-inline constexpr std::string_view kBedrockGameVersion = "1.26.60";
+inline constexpr std::string_view kBedrockGameVersion = "1.26.70";
 
 enum class BedrockPacket : std::uint16_t {
     Login = 1,
@@ -260,6 +260,13 @@ enum class BedrockPacket : std::uint16_t {
     ServerboundCursorItemDrag = 358,
     ClientboundPlayAudioContent = 359,
     ServerboundRegisterAudioContent = 360,
+    Chat = 361,
+    ServerboundRequestOnlineMusicPlayback = 362,
+    ClientboundOnlineMusicPlaybackResponse = 363,
+    PlayerToggleArmorVisibilityRequest = 364,
+    ClientboundMusicPlaybackFailure = 365,
+    VirtualContainerOpen = 366,
+    VirtualContainerClose = 367,
 };
 
 /// Empty when this build has never heard of that number.

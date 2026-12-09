@@ -119,7 +119,7 @@ void BedrockConnection::onRequestNetworkSettings(io::ByteBuffer& body) {
     }
 
     scratch_.clear();
-    writeNetworkSettings(scratch_, batch_.threshold, static_cast<std::uint16_t>(Compression::Zlib));
+    writeNetworkSettings(scratch_, batch_.threshold, static_cast<std::uint16_t>(Compression::Zlib), protocolVersion_);
     sendPacket(BedrockPacket::NetworkSettings, scratch_.readable());
     flush();
 
@@ -209,7 +209,7 @@ void BedrockConnection::onResourcePackResponse(io::ByteBuffer& body) {
     switch (*response) {
     case ResourcePackResponse::HaveAllPacks:
         scratch_.clear();
-        writeResourcePackStack(scratch_, gameVersion_);
+        writeResourcePackStack(scratch_, "*");
         sendPacket(BedrockPacket::ResourcePackStack, scratch_.readable());
         flush();
         return;
@@ -224,7 +224,7 @@ void BedrockConnection::onResourcePackResponse(io::ByteBuffer& body) {
         return;
     case ResourcePackResponse::SendPacks:
         scratch_.clear();
-        writeResourcePackStack(scratch_, gameVersion_);
+        writeResourcePackStack(scratch_, "*");
         sendPacket(BedrockPacket::ResourcePackStack, scratch_.readable());
         flush();
         return;

@@ -31,14 +31,14 @@ struct BedrockBiomeDefinition {
 
 [[nodiscard]] std::span<const std::uint16_t> bedrockBiomeTagsOf(const BedrockBiomeDefinition& definition);
 
-[[nodiscard]] std::optional<std::int32_t> bedrockBiomeId(std::string_view javaBiome);
+[[nodiscard]] std::optional<std::int32_t> bedrockBiomeId(std::string_view javaBiome, int protocol);
 
 /// parity: Geyser's overworld fallback, `ocean`.
 inline constexpr std::int32_t kFallbackBedrockBiome = 0;
 
-/// Biomes in one section, 4x4x4 in Java's `(y * 4 + z) * 4 + x` order, as Bedrock ids.
-using BiomeQuarts = std::array<std::int32_t, 64>;
+/// Biomes in one section, one per block in Java's `(y * 16 + z) * 16 + x` order, as Bedrock ids.
+using BiomeBlocks = std::array<std::int32_t, 4096>;
 
-void writeBiomeSection(io::ByteBuffer& buffer, const BiomeQuarts& quarts);
+void writeBiomeSection(io::ByteBuffer& buffer, const BiomeBlocks& blocks);
 
 } // namespace basalt::wire::bedrock

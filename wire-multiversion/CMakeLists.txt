@@ -25,6 +25,10 @@ basalt_module(wire-multiversion
         src/java/ChatShapes.cpp
         src/java/MerchantShapes.cpp
         src/java/NativeParticles.cpp
+        src/java/Commands777.cpp
+        src/java/Explode777.cpp
+        src/java/Link777.cpp
+        src/java/Tables777.cpp
         src/java/PlayerInfoActions.cpp
         src/java/Registries764.cpp
         src/java/RecipeDisplays.cpp

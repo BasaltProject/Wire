@@ -2,6 +2,7 @@
 
 #include <basalt/wire/protocol/ProtocolBuffer.hpp>
 #include <basalt/wire/protocol/VarInt.hpp>
+#include <basalt/wire/protocol/play/ItemComponent.hpp>
 
 #include <array>
 #include <cstddef>
@@ -192,45 +193,46 @@ constexpr Skipper kTrimPattern = holder<seq<str, nbt, bool1>>;
 constexpr Skipper kResolvable = either<fixed4, str>;
 constexpr Skipper kSignText = seq<nbt, nbt, nbt, nbt, opt<seq<nbt, nbt, nbt, nbt>>, vi, bool1>;
 
-// Indexed by the 26.3 DataComponents registration order; persistent-only types travel as their NBT codec.
-constexpr std::array<Skipper, 122> kSkippers = {
-    nbt,                                                     // custom_data
-    vi,                                                      // max_stack_size
-    vi,                                                      // max_damage
-    vi,                                                      // damage
-    none,                                                    // unbreakable
-    seq<bool1, bool1, fixed4>,                               // use_effects
-    nbt,                                                     // custom_name
-    fixed4,                                                  // minimum_attack_charge
-    vi,                                                      // damage_type
-    nbt,                                                     // item_name
-    str,                                                     // item_model
-    list<nbt>,                                               // lore
-    vi,                                                      // rarity
-    list<seq<vi, vi>>,                                       // enchantments
-    list<kBlockPredicate>,                                   // can_place_on
-    list<kBlockPredicate>,                                   // can_break
-    list<kAttributeEntry>,                                   // attribute_modifiers
-    seq<list<fixed4>, list<bool1>, list<str>, list<fixed4>>, // custom_model_data
-    seq<bool1, list<vi>>,                                    // tooltip_display
-    vi,                                                      // repair_cost
-    none,                                                    // creative_slot_lock
-    bool1,                                                   // enchantment_glint_override
-    nbt,                                                     // intangible_projectile
-    seq<vi, fixed4, bool1>,                                  // food
-    seq<fixed4, vi, kSound, bool1, list<consumeEffect>>,     // consumable
-    stackTemplate,                                           // use_remainder
-    seq<fixed4, opt<str>>,                                   // use_cooldown
-    holderSet,                                               // damage_resistant
-    seq<list<kToolRule>, fixed4, vi, bool1>,                 // tool
-    seq<vi, fixed4>,                                         // weapon
-    seq<fixed4, fixed4, fixed4, fixed4, fixed4, fixed4>,     // attack_range
-    vi,                                                      // enchantable
-    seq<vi, kSound, opt<str>, opt<str>, opt<holderSet>, bool1, bool1, bool1, bool1, bool1, kSound>, // equippable
-    holderSet,                                                                                      // repairable
-    none,                                                                                           // glider
-    str,                                                                                            // tooltip_style
-    list<consumeEffect>,                                                                            // death_protection
+// Indexed by the 26.4 DataComponents registration order; persistent-only types travel as their NBT codec.
+constexpr std::array<Skipper, 123> kSkippers = {
+    nbt,                                                      // custom_data
+    vi,                                                       // max_stack_size
+    vi,                                                       // max_damage
+    vi,                                                       // damage
+    none,                                                     // unbreakable
+    seq<bool1, bool1, fixed4>,                                // use_effects
+    nbt,                                                      // custom_name
+    fixed4,                                                   // minimum_attack_charge
+    vi,                                                       // damage_type
+    nbt,                                                      // item_name
+    str,                                                      // item_model
+    list<nbt>,                                                // lore
+    vi,                                                       // rarity
+    list<seq<vi, vi>>,                                        // enchantments
+    list<kBlockPredicate>,                                    // can_place_on
+    list<kBlockPredicate>,                                    // can_break
+    list<kAttributeEntry>,                                    // attribute_modifiers
+    seq<list<fixed4>, list<bool1>, list<str>, list<fixed4>>,  // custom_model_data
+    seq<bool1, bool1, list<vi>>,                              // tooltip_display
+    vi,                                                       // repair_cost
+    none,                                                     // creative_slot_lock
+    bool1,                                                    // enchantment_glint_override
+    nbt,                                                      // intangible_projectile
+    seq<vi, fixed4, bool1>,                                   // food
+    seq<fixed4, vi, opt<kSound>, bool1, list<consumeEffect>>, // consumable
+    stackTemplate,                                            // use_remainder
+    seq<fixed4, opt<str>>,                                    // use_cooldown
+    holderSet,                                                // damage_resistant
+    seq<list<kToolRule>, fixed4, vi, bool1>,                  // tool
+    seq<vi, fixed4>,                                          // weapon
+    seq<fixed4, fixed4, fixed4, fixed4, fixed4, fixed4>,      // attack_range
+    vi,                                                       // enchantable
+    seq<vi, opt<kSound>, opt<str>, opt<str>, opt<holderSet>, bool1, bool1, bool1, bool1, bool1,
+        opt<kSound>>,    // equippable
+    holderSet,           // repairable
+    none,                // glider
+    str,                 // tooltip_style
+    list<consumeEffect>, // death_protection
     seq<fixed4, fixed4, list<kDamageReduction>, seq<fixed4, fixed4, fixed4>, opt<holderSet>, opt<kSound>,
         opt<kSound>>,                            // blocks_attacks
     seq<bool1, bool1, opt<kSound>, opt<kSound>>, // piercing_weapon
@@ -241,6 +243,7 @@ constexpr std::array<Skipper, 122> kSkippers = {
     vi,                                                                                  // additional_trade_cost
     vi,                                                                                  // block_transformer
     vi,                                                                                  // villager_food
+    nbt,                                                                                 // dispense_behavior
     list<seq<vi, vi>>,                                                                   // stored_enchantments
     vi,                                                                                  // dye
     fixed4,                                                                              // dyed_color
@@ -320,7 +323,23 @@ constexpr std::array<Skipper, 122> kSkippers = {
     vi,                                                                                  // cushion/color
 };
 
+constexpr Skipper kTooltipDisplay26_3 = seq<bool1, list<vi>>;
+constexpr Skipper kConsumable26_3 = seq<fixed4, vi, kSound, bool1, list<consumeEffect>>;
+constexpr Skipper kEquippable26_3 =
+    seq<vi, kSound, opt<str>, opt<str>, opt<holderSet>, bool1, bool1, bool1, bool1, bool1, kSound>;
+
 void component(Buffer& buffer, std::int32_t id, int depth) {
+    if (ComponentLayoutScope::legacy()) {
+        const Skipper older = id == 18   ? kTooltipDisplay26_3
+                              : id == 24 ? kConsumable26_3
+                              : id == 32 ? kEquippable26_3
+                                         : nullptr;
+        if (older != nullptr && depth < kMaxDepth) {
+            older(buffer, depth);
+            return;
+        }
+        id = ComponentLayoutScope::nativeId(id);
+    }
     if (id < 0 || static_cast<std::size_t>(id) >= kSkippers.size() || depth >= kMaxDepth) {
         buffer.markFailed();
         return;

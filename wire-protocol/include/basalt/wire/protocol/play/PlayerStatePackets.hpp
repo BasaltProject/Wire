@@ -11,7 +11,7 @@
 namespace basalt::wire::protocol::play {
 
 struct SetHealthPacket {
-    static constexpr std::int32_t kId = 0x6a;
+    static constexpr std::int32_t kId = 0x6b;
 
     float health = 20.0F;
     std::int32_t food = 20;
@@ -24,7 +24,7 @@ struct SetHealthPacket {
 };
 
 struct SetExperiencePacket {
-    static constexpr std::int32_t kId = 0x69;
+    static constexpr std::int32_t kId = 0x6a;
 
     float progress = 0.0F;
     std::int32_t level = 0;
@@ -38,7 +38,7 @@ struct SetExperiencePacket {
 
 /// The defaults are vanilla's own Abilities.
 struct ClientboundPlayerAbilitiesPacket {
-    static constexpr std::int32_t kId = 0x41;
+    static constexpr std::int32_t kId = 0x42;
     static constexpr float kDefaultFlyingSpeed = 0.05F;
     static constexpr float kDefaultWalkingSpeed = 0.1F;
 
@@ -68,7 +68,7 @@ struct ServerboundPlayerAbilitiesPacket {
 };
 
 struct RespawnPacket {
-    static constexpr std::int32_t kId = 0x54;
+    static constexpr std::int32_t kId = 0x55;
     static constexpr std::uint8_t kKeepAttributeModifiers = 1;
     static constexpr std::uint8_t kKeepEntityData = 2;
     static constexpr std::uint8_t kKeepAllData = 3;
@@ -126,7 +126,7 @@ struct PlayerCommandPacket {
 
 /// Without this the client never learns it died, so it keeps playing while the server considers it dead.
 struct PlayerCombatKillPacket {
-    static constexpr std::int32_t kId = 0x45;
+    static constexpr std::int32_t kId = 0x46;
 
     std::int32_t playerId = 0;
     text::Component message;
@@ -138,7 +138,7 @@ struct PlayerCombatKillPacket {
 };
 
 struct RemoveEntitiesPacket {
-    static constexpr std::int32_t kId = 0x4e;
+    static constexpr std::int32_t kId = 0x4f;
 
     std::vector<std::int32_t> entityIds;
 

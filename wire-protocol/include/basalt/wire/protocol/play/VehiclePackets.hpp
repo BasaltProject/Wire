@@ -49,7 +49,7 @@ struct ServerboundPaddleBoatPacket {
 
 /// parity: `ClientboundMoveVehiclePacket`.
 struct ClientboundMoveVehiclePacket {
-    static constexpr std::int32_t kId = 0x3a;
+    static constexpr std::int32_t kId = 0x3b;
 
     VehiclePosition movingTo;
 
@@ -61,7 +61,7 @@ struct ClientboundMoveVehiclePacket {
 
 /// parity: `ClientboundMountScreenOpenPacket`.
 struct MountScreenOpenPacket {
-    static constexpr std::int32_t kId = 0x2a;
+    static constexpr std::int32_t kId = 0x2b;
 
     std::int32_t containerId = 0;
     std::int32_t inventoryColumns = 0;
@@ -86,7 +86,7 @@ struct MinecartStep {
 
 /// parity: `ClientboundMoveMinecartPacket`.
 struct ClientboundMoveMinecartPacket {
-    static constexpr std::int32_t kId = 0x38;
+    static constexpr std::int32_t kId = 0x39;
 
     std::int32_t entityId = 0;
     std::vector<MinecartStep> steps;

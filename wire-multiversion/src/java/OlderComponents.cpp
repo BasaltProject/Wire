@@ -14,7 +14,7 @@ std::optional<play::ItemComponent> template26_2(const play::ItemComponent& compo
     constexpr std::int32_t kTooltipDisplay = 18;
     constexpr std::int32_t kPotDecorations = 76;
     constexpr std::int32_t kBrick = 1142;
-    if (farEnd >= protocolVersions::kNative ||
+    if (farEnd >= protocolVersions::kV26_3 ||
         (component.id() != kTooltipDisplay && component.id() != kPotDecorations)) {
         return component;
     }

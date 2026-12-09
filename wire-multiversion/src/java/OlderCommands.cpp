@@ -11,7 +11,7 @@
 namespace basalt::wire::multiversion::java::olderCommands {
 namespace {
 
-namespace play = protocol::play;
+namespace play = commands777;
 namespace type = play::argumentType;
 namespace versions = protocolVersions;
 using Parser = play::ArgumentParser;
@@ -270,9 +270,238 @@ void writeNode(io::ByteBuffer& out, const play::CommandNodeData& node, std::int3
 
 } // namespace
 
-std::vector<std::uint8_t> write(const play::CommandsPacket& commands, std::int32_t farEnd,
+namespace {
+
+constexpr std::array<std::string_view, 5> kSuggestionNames = {"minecraft:ask_server", "minecraft:available_sounds",
+                                                              "minecraft:summonable_entities", "minecraft:post_effects",
+                                                              "minecraft:ask_server"};
+
+// The 26.4 argument types in registry order, as the 26.3 ids above.
+constexpr std::array<std::int32_t, 63> kFrom26_4 = {
+    type::kAngle,
+    type::kBlockPos,
+    type::kBlockPredicate,
+    type::kBlockState,
+    type::kBrigadierBool,
+    type::kColumnPos,
+    type::kComponent,
+    type::kContextFloatProvider,
+    type::kContextIntProvider,
+    type::kDialog,
+    type::kDimension,
+    type::kBrigadierDouble,
+    type::kEntity,
+    type::kEntityAnchor,
+    type::kFeature,
+    type::kBrigadierFloat,
+    type::kFloatRange,
+    type::kFunction,
+    type::kGameProfile,
+    type::kGamemode,
+    type::kBrigadierString,
+    type::kHeightmap,
+    type::kHexColor,
+    type::kIntRange,
+    type::kBrigadierInteger,
+    type::kItemPredicate,
+    type::kItemSlot,
+    type::kItemSlots,
+    type::kItemStack,
+    type::kBrigadierLong,
+    type::kLootModifier,
+    type::kLootPredicate,
+    type::kLootTable,
+    type::kMessage,
+    type::kNbtCompoundTag,
+    type::kNbtPath,
+    type::kNbtTag,
+    type::kObjective,
+    type::kObjectiveCriteria,
+    type::kOperation,
+    type::kParticle,
+    type::kBrigadierString,
+    type::kBrigadierString,
+    type::kResource,
+    type::kResourceLocation,
+    type::kResourceOrTag,
+    type::kResourceSelector,
+    type::kRotation,
+    type::kScoreHolder,
+    type::kScoreboardSlot,
+    type::kSlotSource,
+    type::kStyle,
+    type::kSwingAnimation,
+    type::kSwizzle,
+    type::kTeam,
+    type::kTeamColor,
+    type::kTemplateMirror,
+    type::kTemplateRotation,
+    type::kTime,
+    type::kUuid,
+    type::kVec2,
+    type::kVec3,
+    type::kBrigadierString,
+};
+
+Parser from26_4(const protocol::play::ArgumentParser& parser) {
+    namespace native = protocol::play::argumentType;
+    using Native = protocol::play::ArgumentParser;
+    const auto string = [](Parser::StringKind kind) {
+        return Parser{type::kBrigadierString, Parser::StringProperties{kind}};
+    };
+    switch (parser.registryId()) {
+    case native::kWord:
+        return string(Parser::StringKind::SingleWord);
+    case native::kQuotedString:
+    case native::kPattern:
+        return string(Parser::StringKind::QuotablePhrase);
+    case native::kGreedyString:
+        return string(Parser::StringKind::GreedyPhrase);
+    default:
+        break;
+    }
+    const std::int32_t id = kFrom26_4[static_cast<std::size_t>(parser.registryId())];
+    if (const auto* bounds = parser.as<Native::Bounds<std::int32_t>>()) {
+        if (id == type::kTime) {
+            return Parser{id, Parser::TimeProperties{bounds->min.value_or(0)}};
+        }
+        return Parser{id, Parser::Bounds<std::int32_t>{bounds->min, bounds->max}};
+    }
+    if (const auto* wide = parser.as<Native::Bounds<std::int64_t>>()) {
+        return Parser{id, Parser::Bounds<std::int64_t>{wide->min, wide->max}};
+    }
+    if (const auto* real = parser.as<Native::Bounds<double>>()) {
+        return Parser{id, Parser::Bounds<double>{real->min, real->max}};
+    }
+    if (const auto* single = parser.as<Native::Bounds<float>>()) {
+        return Parser{id, Parser::Bounds<float>{single->min, single->max}};
+    }
+    if (const auto* entity = parser.as<Native::EntityProperties>()) {
+        return Parser{id, Parser::EntityProperties{entity->single, entity->playersOnly}};
+    }
+    if (const auto* holder = parser.as<Native::ScoreHolderProperties>()) {
+        return Parser{id, Parser::ScoreHolderProperties{holder->multiple}};
+    }
+    if (const auto* registry = parser.as<Native::RegistryProperties>()) {
+        return Parser{id, Parser::RegistryProperties{registry->registry}};
+    }
+    return Parser{id};
+}
+
+protocol::play::ArgumentParser newerParser(const Parser& parser) {
+    namespace native = protocol::play::argumentType;
+    using Native = protocol::play::ArgumentParser;
+    if (const auto* string = parser.as<Parser::StringProperties>()) {
+        constexpr std::array<std::int32_t, 3> kKinds = {native::kWord, native::kQuotedString, native::kGreedyString};
+        return Native{kKinds[static_cast<std::size_t>(string->kind)]};
+    }
+    const auto found = std::ranges::find(kFrom26_4, parser.registryId());
+    if (found == kFrom26_4.end()) {
+        return Native{native::kWord};
+    }
+    const auto id = static_cast<std::int32_t>(found - kFrom26_4.begin());
+    switch (id) {
+    case native::kVec2:
+    case native::kVec3:
+        return Native{id, Native::VectorProperties{}};
+    case native::kLootTable:
+    case native::kLootPredicate:
+    case native::kContextFloatProvider:
+    case native::kContextIntProvider:
+        return Native{id, Native::ContextProperties{protocol::play::contextKeySet::kCommandPredicate}};
+    case native::kLootModifier:
+        return Native{id, Native::ContextProperties{protocol::play::contextKeySet::kCommandModifier}};
+    case native::kSlotSource:
+        return Native{id, Native::ContextProperties{protocol::play::contextKeySet::kCommandSlotSource}};
+    case native::kTime:
+        if (const auto* time = parser.as<Parser::TimeProperties>()) {
+            return Native{id, Native::Bounds<std::int32_t>{time->min, std::nullopt}};
+        }
+        return Native{id, Native::Bounds<std::int32_t>{}};
+    default:
+        break;
+    }
+    if (const auto* integer = parser.as<Parser::Bounds<std::int32_t>>()) {
+        return Native{id, Native::Bounds<std::int32_t>{integer->min, integer->max}};
+    }
+    if (const auto* wide = parser.as<Parser::Bounds<std::int64_t>>()) {
+        return Native{id, Native::Bounds<std::int64_t>{wide->min, wide->max}};
+    }
+    if (const auto* real = parser.as<Parser::Bounds<double>>()) {
+        return Native{id, Native::Bounds<double>{real->min, real->max}};
+    }
+    if (const auto* single = parser.as<Parser::Bounds<float>>()) {
+        return Native{id, Native::Bounds<float>{single->min, single->max}};
+    }
+    if (const auto* entity = parser.as<Parser::EntityProperties>()) {
+        return Native{id, Native::EntityProperties{entity->single, entity->playersOnly}};
+    }
+    if (const auto* holder = parser.as<Parser::ScoreHolderProperties>()) {
+        return Native{id, Native::ScoreHolderProperties{holder->multiple}};
+    }
+    if (const auto* registry = parser.as<Parser::RegistryProperties>()) {
+        return Native{id, Native::RegistryProperties{registry->registry}};
+    }
+    return Native{id};
+}
+
+} // namespace
+
+protocol::play::CommandsPacket from26_3(const commands777::CommandsPacket& commands) {
+    protocol::play::CommandsPacket newer;
+    newer.rootIndex = commands.rootIndex;
+    newer.nodes.reserve(commands.nodes.size());
+    for (const play::CommandNodeData& node : commands.nodes) {
+        protocol::play::CommandNodeData copy;
+        copy.kind = static_cast<protocol::play::CommandNodeData::Kind>(node.kind);
+        copy.executable = node.executable;
+        copy.children = node.children;
+        copy.redirect = node.redirect;
+        copy.name = node.name;
+        if (node.parser) {
+            copy.parser = newerParser(*node.parser);
+        }
+        if (node.suggestionId) {
+            const auto* found = std::ranges::find(kSuggestionNames, *node.suggestionId);
+            copy.suggestion = protocol::play::CommandSuggestionProvider{
+                found == kSuggestionNames.end() ? 0 : static_cast<std::int32_t>(found - kSuggestionNames.begin()), {}};
+        }
+        newer.nodes.push_back(std::move(copy));
+    }
+    return newer;
+}
+
+commands777::CommandsPacket from26_4(const protocol::play::CommandsPacket& commands) {
+    commands777::CommandsPacket older;
+    older.rootIndex = commands.rootIndex;
+    older.nodes.reserve(commands.nodes.size());
+    for (const protocol::play::CommandNodeData& node : commands.nodes) {
+        play::CommandNodeData copy;
+        copy.kind = static_cast<play::CommandNodeData::Kind>(node.kind);
+        copy.executable = node.executable;
+        copy.children = node.children;
+        copy.redirect = node.redirect;
+        copy.name = node.name;
+        if (node.parser) {
+            copy.parser = from26_4(*node.parser);
+        }
+        if (node.suggestion && node.suggestion->type >= 0 &&
+            node.suggestion->type < static_cast<std::int32_t>(kSuggestionNames.size())) {
+            copy.suggestionId = std::string{kSuggestionNames[static_cast<std::size_t>(node.suggestion->type)]};
+        }
+        older.nodes.push_back(std::move(copy));
+    }
+    return older;
+}
+
+std::vector<std::uint8_t> write(const protocol::play::CommandsPacket& native, std::int32_t farEnd,
                                 const std::function<bool(const std::string&)>& missing) {
+    const commands777::CommandsPacket commands = from26_4(native);
     io::ByteBuffer out;
+    if (farEnd >= versions::kV26_3) {
+        commands.write(out);
+        return out.toVector();
+    }
     protocol::varInt::write(out, static_cast<std::int32_t>(commands.nodes.size()));
     for (const play::CommandNodeData& node : commands.nodes) {
         writeNode(out, node, farEnd, missing);

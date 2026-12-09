@@ -15,7 +15,7 @@
 namespace basalt::wire::protocol::play {
 
 struct TabListPacket {
-    static constexpr std::int32_t kId = 0x7d;
+    static constexpr std::int32_t kId = 0x7e;
 
     text::Component header;
     text::Component footer;
@@ -81,7 +81,7 @@ enum class ObjectiveRenderType : std::uint8_t {
 };
 
 struct SetObjectivePacket {
-    static constexpr std::int32_t kId = 0x6c;
+    static constexpr std::int32_t kId = 0x6d;
     static constexpr std::uint8_t kMethodAdd = 0;
     static constexpr std::uint8_t kMethodRemove = 1;
     static constexpr std::uint8_t kMethodChange = 2;
@@ -99,7 +99,7 @@ struct SetObjectivePacket {
 };
 
 struct SetDisplayObjectivePacket {
-    static constexpr std::int32_t kId = 0x64;
+    static constexpr std::int32_t kId = 0x65;
 
     DisplaySlot slot = DisplaySlot::List;
     std::string objectiveName;
@@ -111,7 +111,7 @@ struct SetDisplayObjectivePacket {
 };
 
 struct SetScorePacket {
-    static constexpr std::int32_t kId = 0x70;
+    static constexpr std::int32_t kId = 0x71;
 
     std::string owner;
     std::string objectiveName;
@@ -126,7 +126,7 @@ struct SetScorePacket {
 };
 
 struct ResetScorePacket {
-    static constexpr std::int32_t kId = 0x50;
+    static constexpr std::int32_t kId = 0x51;
 
     std::string owner;
     std::optional<std::string> objectiveName;
@@ -161,7 +161,7 @@ enum class BossBarOverlay : std::uint8_t {
 
 /// A bar is added once and then updated: re-adding it restarts the client's fade animation, which flickers.
 struct BossEventPacket {
-    static constexpr std::int32_t kId = 0x09;
+    static constexpr std::int32_t kId = 0x0a;
 
     struct Add {
         text::Component name;
@@ -268,7 +268,7 @@ enum class TeamColor : std::uint8_t {
 [[nodiscard]] std::optional<TeamColor> teamColorByName(std::string_view name) noexcept;
 
 struct SetPlayerTeamPacket {
-    static constexpr std::int32_t kId = 0x6f;
+    static constexpr std::int32_t kId = 0x70;
     static constexpr std::uint8_t kMethodAdd = 0;
     static constexpr std::uint8_t kMethodRemove = 1;
     static constexpr std::uint8_t kMethodChange = 2;
@@ -307,7 +307,7 @@ struct SetPlayerTeamPacket {
 
 /// parity: Dialog.STREAM_CODEC is ByteBufCodecs.holder, not holderRegistry, so the id really does.
 struct ShowDialogPacket {
-    static constexpr std::int32_t kId = 0x8f;
+    static constexpr std::int32_t kId = 0x90;
 
     std::int32_t dialogId = 0;
     /// Sent instead of a registry id when set: the dialog written out in full, as a plugin builds one.
@@ -333,6 +333,6 @@ struct ServerboundCustomClickActionPacket {
                            const ServerboundCustomClickActionPacket&) = default;
 };
 
-inline constexpr std::int32_t kClearDialogId = 0x8e;
+inline constexpr std::int32_t kClearDialogId = 0x8f;
 
 } // namespace basalt::wire::protocol::play

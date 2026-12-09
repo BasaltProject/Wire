@@ -9,10 +9,14 @@
 namespace basalt::wire::protocol::play {
 namespace {
 
+thread_local bool legacyLayout = false;
+// 26.4 registered dispense_behavior here, moving every later component up by one.
+constexpr std::int32_t kDispenseBehavior = 45;
+
 // Native DataComponentType ids. These patches also occur without lengths in ItemStackTemplate.
 constexpr std::int32_t kTooltipDisplay = 18;
-constexpr std::int32_t kBannerPatterns = 74;
-constexpr std::int32_t kPotDecorations = 76;
+constexpr std::int32_t kBannerPatterns = 75;
+constexpr std::int32_t kPotDecorations = 77;
 
 void skipPotDecorations(io::ByteBuffer& buffer, std::size_t depth = 0) {
     if (depth >= 64) {
@@ -29,7 +33,7 @@ void skipPotDecorations(io::ByteBuffer& buffer, std::size_t depth = 0) {
         const std::int32_t removed = readCollectionSize(buffer);
         for (std::int32_t i = 0; i < added && !buffer.failed(); ++i) {
             const std::int32_t id = varInt::read(buffer);
-            if (id == kPotDecorations) {
+            if (ComponentLayoutScope::nativeId(id) == kPotDecorations) {
                 skipPotDecorations(buffer, depth + 1);
             } else if (!ItemComponent::readPayload(buffer, id, std::nullopt).has_value()) {
                 buffer.markFailed();
@@ -53,6 +57,16 @@ std::vector<std::pair<std::int32_t, std::int32_t>> readLevels(io::ByteBuffer& bu
 }
 
 } // namespace
+
+ComponentLayoutScope::ComponentLayoutScope(bool legacy) noexcept : previous_(legacyLayout) { legacyLayout = legacy; }
+
+ComponentLayoutScope::~ComponentLayoutScope() { legacyLayout = previous_; }
+
+bool ComponentLayoutScope::legacy() noexcept { return legacyLayout; }
+
+std::int32_t ComponentLayoutScope::nativeId(std::int32_t id) noexcept {
+    return legacyLayout && id >= kDispenseBehavior ? id + 1 : id;
+}
 
 void ItemComponent::writePayload(io::ByteBuffer& buffer) const {
     if (const auto* enchantments = as<Enchantments>()) {
@@ -86,10 +100,11 @@ std::optional<ItemComponent> ItemComponent::readPayload(io::ByteBuffer& buffer, 
                                                         std::optional<std::size_t> length) {
     using namespace dataComponent;
 
-    switch (id) {
+    const std::int32_t native = ComponentLayoutScope::nativeId(id);
+    switch (native) {
     case kEnchantments:
     case kStoredEnchantments:
-        return ItemComponent{id, Enchantments{readLevels(buffer), id == kStoredEnchantments}};
+        return ItemComponent{id, Enchantments{readLevels(buffer), native == kStoredEnchantments}};
     case kMaxStackSize:
     case kMaxDamage:
     case kDamage:
@@ -128,16 +143,19 @@ std::optional<ItemComponent> ItemComponent::readPayload(io::ByteBuffer& buffer, 
             return ItemComponent{id, Raw{buffer.readBytes(*length)}};
         }
         const auto payload = buffer.readable();
-        if (id == kPotDecorations) {
+        if (native == kPotDecorations) {
             skipPotDecorations(buffer);
         } else {
-            if (id == kTooltipDisplay) {
+            if (native == kTooltipDisplay) {
+                if (!ComponentLayoutScope::legacy()) {
+                    static_cast<void>(readBoolean(buffer));
+                }
                 static_cast<void>(readBoolean(buffer));
             }
-            const std::int32_t count = readCollectionSize(buffer, id == kBannerPatterns ? 2 : 1);
+            const std::int32_t count = readCollectionSize(buffer, native == kBannerPatterns ? 2 : 1);
             for (std::int32_t i = 0; i < count && !buffer.failed(); ++i) {
                 const std::int32_t entry = varInt::read(buffer);
-                if (id == kBannerPatterns) {
+                if (native == kBannerPatterns) {
                     if (entry == 0) { // Inline BannerPattern: asset id and translation key.
                         static_cast<void>(readString(buffer));
                         static_cast<void>(readString(buffer));

@@ -26,10 +26,28 @@ inline constexpr std::int32_t kEnchantments = 13;
 inline constexpr std::int32_t kRepairCost = 19;
 inline constexpr std::int32_t kCreativeSlotLock = 20;
 inline constexpr std::int32_t kEnchantmentGlintOverride = 21;
-inline constexpr std::int32_t kStoredEnchantments = 45;
-inline constexpr std::int32_t kMapId = 48;
-inline constexpr std::int32_t kDyedColor = 47;
+inline constexpr std::int32_t kStoredEnchantments = 46;
+inline constexpr std::int32_t kMapId = 49;
+inline constexpr std::int32_t kDyedColor = 48;
 } // namespace dataComponent
+
+/// While alive, this thread reads component ids and payloads as 26.3 numbered and shaped them (or not, if false).
+class ComponentLayoutScope {
+public:
+    explicit ComponentLayoutScope(bool legacy) noexcept;
+    ComponentLayoutScope(const ComponentLayoutScope&) = delete;
+    ComponentLayoutScope& operator=(const ComponentLayoutScope&) = delete;
+    ComponentLayoutScope(ComponentLayoutScope&&) = delete;
+    ComponentLayoutScope& operator=(ComponentLayoutScope&&) = delete;
+    ~ComponentLayoutScope();
+
+    [[nodiscard]] static bool legacy() noexcept;
+    /// The id the current layout's component has in this build.
+    [[nodiscard]] static std::int32_t nativeId(std::int32_t id) noexcept;
+
+private:
+    bool previous_;
+};
 
 /// parity: `DataComponentPatch`.
 class ItemComponent {

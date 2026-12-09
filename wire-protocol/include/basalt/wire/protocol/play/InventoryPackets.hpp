@@ -40,7 +40,7 @@ struct WireItemStack {
 };
 
 struct ContainerSetContentPacket {
-    static constexpr std::int32_t kId = 0x12;
+    static constexpr std::int32_t kId = 0x13;
     static constexpr std::int32_t kPlayerInventory = 0;
 
     std::int32_t containerId = kPlayerInventory;
@@ -55,7 +55,7 @@ struct ContainerSetContentPacket {
 };
 
 struct ContainerSetSlotPacket {
-    static constexpr std::int32_t kId = 0x14;
+    static constexpr std::int32_t kId = 0x15;
 
     std::int32_t containerId = 0;
     std::int32_t stateId = 0;
@@ -70,7 +70,7 @@ struct ContainerSetSlotPacket {
 
 /// What the player holds on the cursor, outside any container.
 struct SetCursorItemPacket {
-    static constexpr std::int32_t kId = 0x62;
+    static constexpr std::int32_t kId = 0x63;
 
     std::optional<WireItemStack> item;
 
@@ -82,7 +82,7 @@ struct SetCursorItemPacket {
 
 /// Which hotbar slot the player is holding, server to client.
 struct SetHeldSlotPacket {
-    static constexpr std::int32_t kId = 0x6b;
+    static constexpr std::int32_t kId = 0x6c;
 
     std::int32_t slot = 0;
 
@@ -153,25 +153,25 @@ namespace menuType {
 inline constexpr std::int32_t kGeneric9x3 = 2;
 inline constexpr std::int32_t kGeneric9x6 = 5;
 inline constexpr std::int32_t kCrafter3x3 = 7;
-inline constexpr std::int32_t kAnvil = 8;
-inline constexpr std::int32_t kBeacon = 9;
-inline constexpr std::int32_t kBlastFurnace = 10;
-inline constexpr std::int32_t kBrewingStand = 11;
-inline constexpr std::int32_t kCrafting = 12;
-inline constexpr std::int32_t kEnchantment = 13;
-inline constexpr std::int32_t kFurnace = 14;
-inline constexpr std::int32_t kGrindstone = 15;
-inline constexpr std::int32_t kLectern = 17;
-inline constexpr std::int32_t kLoom = 18;
-inline constexpr std::int32_t kMerchant = 19;
-inline constexpr std::int32_t kSmithing = 21;
-inline constexpr std::int32_t kSmoker = 22;
-inline constexpr std::int32_t kStonecutter = 24;
+inline constexpr std::int32_t kAnvil = 9;
+inline constexpr std::int32_t kBeacon = 10;
+inline constexpr std::int32_t kBlastFurnace = 11;
+inline constexpr std::int32_t kBrewingStand = 12;
+inline constexpr std::int32_t kCrafting = 13;
+inline constexpr std::int32_t kEnchantment = 14;
+inline constexpr std::int32_t kFurnace = 15;
+inline constexpr std::int32_t kGrindstone = 16;
+inline constexpr std::int32_t kLectern = 18;
+inline constexpr std::int32_t kLoom = 19;
+inline constexpr std::int32_t kMerchant = 20;
+inline constexpr std::int32_t kSmithing = 22;
+inline constexpr std::int32_t kSmoker = 23;
+inline constexpr std::int32_t kStonecutter = 25;
 } // namespace menuType
 
 /// Clientbound, id 0x3c: opens a container's screen on the client.
 struct OpenScreenPacket {
-    static constexpr std::int32_t kId = 0x3c;
+    static constexpr std::int32_t kId = 0x3d;
 
     std::int32_t containerId = 0;
     std::int32_t menuType = menuType::kGeneric9x3;
@@ -184,7 +184,7 @@ struct OpenScreenPacket {
 };
 
 struct ContainerClosePacket {
-    static constexpr std::int32_t kClientboundId = 0x11;
+    static constexpr std::int32_t kClientboundId = 0x12;
     static constexpr std::int32_t kServerboundId = 0x13;
 
     std::int32_t containerId = 0;
@@ -196,7 +196,7 @@ struct ContainerClosePacket {
 };
 
 struct ContainerSetDataPacket {
-    static constexpr std::int32_t kId = 0x13;
+    static constexpr std::int32_t kId = 0x14;
 
     /// parity: `BeaconMenu`'s three: the pyramid, then the two effects as registry ids shifted up.
     static constexpr std::int16_t kBeaconLevels = 0;
@@ -258,7 +258,7 @@ struct MerchantOffer {
 };
 
 struct MerchantOffersPacket {
-    static constexpr std::int32_t kId = 0x35;
+    static constexpr std::int32_t kId = 0x36;
 
     std::int32_t containerId = 0;
     std::vector<MerchantOffer> offers;

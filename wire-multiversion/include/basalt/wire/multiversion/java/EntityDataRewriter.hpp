@@ -24,7 +24,10 @@ public:
                        StateMapper blockState = {});
 
     /// A packet from this server, with every value it cannot decode kept as its own bytes.
-    [[nodiscard]] static std::optional<protocol::play::SetEntityDataPacket> read(io::ByteBuffer& input);
+    [[nodiscard]] static std::optional<protocol::play::SetEntityDataPacket>
+    read(io::ByteBuffer& input, protocol::play::ParticleOptionShape (*shapes)(std::int32_t) = nullptr);
+
+    [[nodiscard]] static bool isBlockState(std::int32_t serializer) noexcept;
 
     /// Fields past `lastKept` are left out, though what an older version derives from them is still written.
     [[nodiscard]] std::optional<std::vector<std::uint8_t>> rewrite(const protocol::play::SetEntityDataPacket& data,

@@ -6,6 +6,7 @@
 #include <basalt/wire/multiversion/java/EntityDataTypes.hpp>
 #include <basalt/wire/multiversion/java/LegacyStacks.hpp>
 #include <basalt/wire/multiversion/java/NamedNbt.hpp>
+#include <basalt/wire/multiversion/java/NativeLiving.hpp>
 #include <basalt/wire/multiversion/java/NativeParticles.hpp>
 #include <basalt/wire/protocol/ProtocolBuffer.hpp>
 #include <basalt/wire/protocol/VarInt.hpp>
@@ -277,9 +278,15 @@ EntityDataRewriter::EntityDataRewriter(std::int32_t farEnd, std::vector<std::int
     : farEnd_(farEnd), links_(std::move(links)), stack_(std::move(stack)), blockState_(std::move(blockState)),
       types_(entityDataTypes(farEnd)), packed_(farEnd < protocolVersions::kV1_9) {}
 
-std::optional<SetEntityDataPacket> EntityDataRewriter::read(io::ByteBuffer& input) {
+std::optional<SetEntityDataPacket>
+EntityDataRewriter::read(io::ByteBuffer& input, protocol::play::ParticleOptionShape (*shapes)(std::int32_t)) {
+    const auto shapeOf = shapes != nullptr ? shapes : &nativeParticles::shapeOf;
     return SetEntityDataPacket::read(
-        input, [](std::int32_t type) { return nativeParticles::shapeOf(type); }, kDecodedSerializers, readRaw);
+        input, [shapeOf](std::int32_t type) { return shapeOf(type); }, kDecodedSerializers, readRaw);
+}
+
+bool EntityDataRewriter::isBlockState(std::int32_t serializer) noexcept {
+    return serializer == kBlockState || serializer == kOptionalBlockState;
 }
 
 std::optional<std::vector<std::uint8_t>>
@@ -297,8 +304,7 @@ EntityDataRewriter::rewrite(const SetEntityDataPacket& data, std::int32_t native
         if (placement.index < 0) {
             continue;
         }
-        if (nativeType == protocol::play::SpawnEntityPacket::kPlayerEntityType &&
-            farEnd_ < protocolVersions::kV1_21_9 &&
+        if (nativeType == kPlayerType && farEnd_ < protocolVersions::kV1_21_9 &&
             (entry.index == kShoulderLeftIndex || entry.index == kShoulderRightIndex)) {
             writeShoulder(output, entry.value, placement.index, farEnd_);
         } else {

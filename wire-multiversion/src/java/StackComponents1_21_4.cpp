@@ -1,6 +1,7 @@
 #include <basalt/wire/multiversion/ProtocolVersions.hpp>
 #include <basalt/wire/multiversion/java/BlockEntityTypes.hpp>
 #include <basalt/wire/multiversion/java/StackComponents1_21_4.hpp>
+#include <basalt/wire/multiversion/java/Tables777.hpp>
 #include <basalt/wire/protocol/ProtocolBuffer.hpp>
 #include <basalt/wire/protocol/VarInt.hpp>
 #include <basalt/wire/protocol/play/EntityTypeIds.hpp>
@@ -364,8 +365,8 @@ private:
         const std::int32_t type = pv::varInt::read(in);
         nbt::NbtTag tag = pv::readAnonymousNbt(in);
         auto* compound = tag.get<nbt::NbtCompound>();
-        const std::string_view name =
-            id == kEntityData ? play::javaEntityTypeName(type) : blockEntityTypes::nativeName(type);
+        const std::string_view name = id == kEntityData ? play::javaEntityTypeName(tables777().entityType.unmap(type))
+                                                        : blockEntityTypes::nativeName(type);
         if (compound == nullptr || name.empty()) {
             return false;
         }

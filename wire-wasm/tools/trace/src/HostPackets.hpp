@@ -21,12 +21,12 @@ struct Packet {
 
 /// A small stand-in for the server's packet registry, enough to exercise names, wildcards and both directions.
 inline constexpr Packet kPackets[] = {
-    {"clientbound.set_title_text", "play", false, 0x6A},
-    {"clientbound.system_chat", "play", false, 0x77},
+    {"clientbound.set_title_text", "play", false, 0x75},
+    {"clientbound.system_chat", "play", false, 0x7D},
     {"clientbound.configuration.0x07", "configuration", false, 0x07},
-    {"serverbound.chat_message", "play", true, 0x08},
-    {"serverbound.chat_command", "play", true, 0x06},
-    {"serverbound.play.custom_payload", "play", true, 0x15},
+    {"serverbound.chat_message", "play", true, 0x09},
+    {"serverbound.chat_command", "play", true, 0x07},
+    {"serverbound.play.custom_payload", "play", true, 0x16},
 };
 
 struct Listener {

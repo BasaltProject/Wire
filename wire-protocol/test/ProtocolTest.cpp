@@ -392,12 +392,11 @@ TEST_CASE("the simple play packets round trip") {
     cursor.write(cursorBuffer);
     CHECK(*SetCursorItemPacket::read(cursorBuffer) == cursor);
 
-    explosion.knockbackX = 0.5;
-    explosion.knockbackY = 1.0;
-    explosion.knockbackZ = -0.25;
-    io::ByteBuffer pushedBuffer;
-    explosion.write(pushedBuffer);
-    CHECK(*ExplodePacket::read(pushedBuffer) == explosion);
+    explosion.particleId.reset();
+    explosion.sound.reset();
+    io::ByteBuffer silentBuffer;
+    explosion.write(silentBuffer);
+    CHECK(*ExplodePacket::read(silentBuffer) == explosion);
 }
 
 TEST_CASE("item components round trip, including the ones this build has no codec for") {
@@ -488,7 +487,8 @@ TEST_CASE("the command tree round trips with its argument parsers") {
     argument.name = "targets";
     argument.executable = true;
     argument.parser = Parser{argumentType::kEntity, Parser::EntityProperties{false, true}};
-    argument.suggestionId = "minecraft:ask_server";
+    argument.suggestion = CommandSuggestionProvider{suggestionType::kLiteral, {"a", "b"}};
+    argument.restricted = true;
     argument.redirect = 0;
 
     const CommandsPacket packet{{root, literal, argument}, 0};
@@ -500,11 +500,28 @@ TEST_CASE("the command tree round trips with its argument parsers") {
     CHECK(buffer.readableBytes() == 0);
 }
 
+TEST_CASE("the 26.4 login packets round trip") {
+    namespace login = basalt::wire::protocol::login;
+
+    const auto roundTrip = [](const auto& packet) {
+        io::ByteBuffer buffer;
+        packet.write(buffer);
+        const auto read = std::decay_t<decltype(packet)>::read(buffer);
+        REQUIRE(read.has_value());
+        CHECK(*read == packet);
+        CHECK(buffer.readableBytes() == 0);
+    };
+    roundTrip(login::ExchangeKeyPacket{-7, "server", {1, 2, 3}, true});
+    roundTrip(login::ExchangeReplyPacket{{4, 5}, {9}});
+    roundTrip(login::ApplyOptionsPacket{login::connectionOption::kEncryption});
+    roundTrip(basalt::wire::protocol::play::TransferPacket{"host", 25565, {{"k", "v"}}});
+}
+
 TEST_CASE("a long argument parser keeps its bounds") {
     using namespace basalt::wire::protocol::play;
     using Parser = ArgumentParser;
 
-    const Parser parser{argumentType::kBrigadierLong, Parser::Bounds<std::int64_t>{-5'000'000'000LL, std::nullopt}};
+    const Parser parser{argumentType::kLong, Parser::Bounds<std::int64_t>{-5'000'000'000LL, std::nullopt}};
     io::ByteBuffer buffer;
     parser.write(buffer);
     const auto read = Parser::read(buffer);

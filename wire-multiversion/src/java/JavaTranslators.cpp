@@ -69,6 +69,7 @@
 #include <basalt/wire/multiversion/java/Link775Up.hpp>
 #include <basalt/wire/multiversion/java/Link776.hpp>
 #include <basalt/wire/multiversion/java/Link776Up.hpp>
+#include <basalt/wire/multiversion/java/Link777.hpp>
 #include <basalt/wire/multiversion/java/LoginRewriter.hpp>
 #include <basalt/wire/multiversion/java/Registries764.hpp>
 #include <basalt/wire/multiversion/java/RenumberingLink.hpp>
@@ -123,6 +124,7 @@
 #include <basalt/wire/multiversion/java/Tables774.hpp>
 #include <basalt/wire/multiversion/java/Tables775.hpp>
 #include <basalt/wire/multiversion/java/Tables776.hpp>
+#include <basalt/wire/multiversion/java/Tables777.hpp>
 #include <basalt/wire/multiversion/java/TradeLinks.hpp>
 #include <basalt/wire/multiversion/java/UpEntityData.hpp>
 
@@ -152,7 +154,8 @@ std::unique_ptr<ProtocolLink> composed(const VersionTables& tables, const Compos
 }
 
 /// Newest first.
-constexpr std::array<LinkEntry, 49> kLinks = {{
+constexpr std::array<LinkEntry, 50> kLinks = {{
+    {protocolVersions::kV26_3, &tables777, &plain<RenumberingLink>},
     {protocolVersions::kV26_2, &tables776, &composed<Link776>},
     {protocolVersions::kV26_1, &tables775, &plain<Link775>},
     {protocolVersions::kV1_21_11, &tables774, &plain<Link774>},
@@ -204,6 +207,23 @@ constexpr std::array<LinkEntry, 49> kLinks = {{
     {protocolVersions::kV1_8, &tables47, &plain<Link47>},
 }};
 
+/// Answers the translators below 26.4, which name things as 26.3 does.
+class Labels26_3 final : public SubstitutionLabels {
+public:
+    explicit Labels26_3(const SubstitutionLabels& native) : native_(&native) {}
+
+    [[nodiscard]] std::optional<text::Component> itemLabel(std::int32_t id) const override {
+        return native_->itemLabel(tables777().item.unmap(id));
+    }
+
+    [[nodiscard]] std::optional<text::Component> entityLabel(std::int32_t id) const override {
+        return native_->entityLabel(tables777().entityType.unmap(id));
+    }
+
+private:
+    const SubstitutionLabels* native_;
+};
+
 class Chain final : public JavaChain {
 public:
     Chain(std::span<const LinkEntry> used, const SubstitutionLabels* labels, std::int32_t protocol) {
@@ -211,9 +231,15 @@ public:
         std::vector<std::int32_t> versions;
         tables.reserve(used.size());
         versions.reserve(used.size());
-        for (const LinkEntry& entry : used) {
+        // The first link only renumbers packets: the edge has already done everything else 26.3 needs.
+        for (const LinkEntry& entry : used.subspan(1)) {
             tables.emplace_back(entry.tables());
             versions.push_back(entry.version);
+        }
+        edge_ = std::make_unique<Step26_3>(labels, protocol);
+        if (labels != nullptr) {
+            labels_ = std::make_unique<Labels26_3>(*labels);
+            labels = labels_.get();
         }
         composed_ = std::make_unique<ComposedTables>(tables);
         content_ = std::make_unique<ContentRewriter>(*composed_, labels, protocol, std::move(versions));
@@ -234,12 +260,16 @@ public:
             links_.push_back(entry.make(entry.tables(), *composed_));
             refs.emplace_back(*links_.back());
         }
-        chain_ = std::make_unique<ProtocolChain>(std::move(refs), content_.get(), tail);
+        chain_ = std::make_unique<ProtocolChain>(std::move(refs), used.size() > 1 ? content_.get() : nullptr,
+                                                 used.size() > 1 ? tail : nullptr);
+        chain_->edge(edge_.get());
     }
 
     [[nodiscard]] const ProtocolChain& chain() const override { return *chain_; }
 
 private:
+    std::unique_ptr<Step26_3> edge_;
+    std::unique_ptr<Labels26_3> labels_;
     std::unique_ptr<ComposedTables> composed_;
     std::unique_ptr<ContentRewriter> content_;
     std::unique_ptr<LoginRewriter> login_;
@@ -264,7 +294,8 @@ std::unique_ptr<ProtocolLink> climbing(const VersionTables& upward, std::int32_t
     }
 }
 
-constexpr std::array<UpEntry, 38> kUpLinks = {{
+constexpr std::array<UpEntry, 39> kUpLinks = {{
+    {protocolVersions::kV26_3, &tables777, &climbing<RenumberingLink>},
     {protocolVersions::kV26_2, &tables776, &climbing<Link776Up>},
     {protocolVersions::kV26_1, &tables775, &climbing<Link775Up>},
     {protocolVersions::kV1_21_11, &tables774, &climbing<Link774Up>},
@@ -322,22 +353,24 @@ constexpr std::array<UpEntry, 11> kFlatteningLinks = {{
 
 class UpChain final : public JavaChain {
 public:
-    UpChain(std::span<const UpEntry> used, std::int32_t backendVersion, std::int32_t clientVersion) {
+    UpChain(std::span<const UpEntry> used, std::int32_t backendVersion) {
         const bool flattened = backendVersion < protocolVersions::kV1_13;
         const std::int32_t shaped = flattened ? protocolVersions::kV1_13 : backendVersion;
         upward_.reserve(used.size());
-        std::int32_t newer = clientVersion;
-        for (const UpEntry& entry : used) {
+        std::int32_t newer = protocolVersions::kV26_3;
+        // The first entry only renumbers packets to this build's ids; the edge does the rest.
+        for (const UpEntry& entry : used.subspan(1)) {
             upward_.push_back(invertedTables(entry.tables(), newer));
             newer = entry.version;
         }
         std::ranges::reverse(upward_);
         std::vector<std::reference_wrapper<const VersionTables>> tables(upward_.begin(), upward_.end());
         composed_ = std::make_unique<ComposedTables>(tables);
+        upward_.push_back(invertedTables(used.front().tables(), protocolVersions::kNative));
         if (shaped < protocolVersions::kV1_21_5) {
             composed_->dataComponentType = ComposedIdMap{};
         }
-        content_ = std::make_unique<ContentRewriter>(*composed_, nullptr, protocolVersions::kNative,
+        content_ = std::make_unique<ContentRewriter>(*composed_, nullptr, protocolVersions::kV26_3,
                                                      std::vector<std::int32_t>{}, shaped >= protocolVersions::kV26_1);
         tail_ = std::make_unique<UpEntityData>(*content_, *composed_, shaped);
         std::vector<std::reference_wrapper<ProtocolLink>> refs;
@@ -363,11 +396,14 @@ public:
             refs.emplace_back(*links_.back());
         }
         chain_ = std::make_unique<ProtocolChain>(std::move(refs), nullptr, tail_.get(), true);
+        edge_ = std::make_unique<Step26_4>();
+        chain_->edge(edge_.get());
     }
 
     [[nodiscard]] const ProtocolChain& chain() const override { return *chain_; }
 
 private:
+    std::unique_ptr<Step26_4> edge_;
     std::vector<VersionTables> upward_;
     std::vector<VersionTables> flattening_;
     std::unique_ptr<ComposedTables> composed_;
@@ -425,7 +461,7 @@ std::unique_ptr<JavaChain> upChainFor(std::int32_t backendProtocol, std::int32_t
     if (used == first || kUpLinks[used - 1].version != reached) {
         return nullptr;
     }
-    return std::make_unique<UpChain>(std::span{kUpLinks}.subspan(first, used - first), backendProtocol, clientProtocol);
+    return std::make_unique<UpChain>(std::span{kUpLinks}.subspan(first, used - first), backendProtocol);
 }
 
 const std::set<std::int32_t>& supported() {

@@ -8,7 +8,7 @@
 
 namespace basalt::wire::auth {
 
-/// parity: Crypt.getCipher, AES/CFB8/NoPadding with the key reused as the IV; stateful across calls.
+/// parity: Crypt.getCipher, AES/CFB8/NoPadding, up to 26.3 with the key reused as the IV; stateful across calls.
 class Cfb8Cipher {
 public:
     Cfb8Cipher(const Cfb8Cipher&) = delete;
@@ -18,6 +18,8 @@ public:
     ~Cfb8Cipher();
 
     [[nodiscard]] static std::optional<Cfb8Cipher> create(std::span<const std::uint8_t> key);
+    [[nodiscard]] static std::optional<Cfb8Cipher> create(std::span<const std::uint8_t> key,
+                                                          std::span<const std::uint8_t> iv);
 
     void encrypt(std::span<std::uint8_t> data) noexcept { update(data, true); }
 

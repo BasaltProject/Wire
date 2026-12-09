@@ -93,7 +93,8 @@ std::optional<std::vector<std::uint8_t>> loginFinishedToNative(std::int32_t prot
         if (protocol < versions::kV1_19)
             protocol::varInt::write(out, 0);
     }
-    for (int i = 0; i < 16; ++i)
+    // The session uuid and the connection options, which no older version sends.
+    for (int i = 0; i < 17; ++i)
         out.writeByte(0);
     const auto bytes = out.readable();
     return std::vector<std::uint8_t>{bytes.begin(), bytes.end()};
@@ -172,7 +173,7 @@ void writeLoginSuccess(io::ByteBuffer& out, std::int32_t protocol,
     io::ByteBuffer native;
     finished.write(native);
     const auto bytes = native.readable();
-    out.writeBytes(bytes.first(bytes.size() - 16));
+    out.writeBytes(bytes.first(bytes.size() - 17));
 }
 
 bool keepAliveIsVarInt(std::int32_t protocol) noexcept { return protocol <= versions::kV1_12_1; }

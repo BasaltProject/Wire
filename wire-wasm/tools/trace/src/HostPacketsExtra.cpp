@@ -19,7 +19,7 @@ namespace {
     map.push_back({"id", Value{static_cast<std::int64_t>(traffic.packet->id)}});
     map.push_back({"serverbound", Value{traffic.packet->serverbound}});
     map.push_back({"connection", Value{std::int64_t{1}}});
-    map.push_back({"protocol", Value{std::int64_t{777}}});
+    map.push_back({"protocol", Value{std::int64_t{778}}});
     map.push_back({"translated", Value{false}});
     map.push_back({"size", Value{static_cast<std::int64_t>(traffic.bytes.size())}});
     map.push_back({"player_name", Value{traffic.playerName}});

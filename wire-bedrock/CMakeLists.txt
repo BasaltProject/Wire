@@ -16,10 +16,10 @@ basalt_module(wire-bedrock
         src/BedrockItemFrames.cpp
         src/BedrockJavaSkin.cpp
         src/BedrockJavaBlockEntities.cpp
-        src/BedrockBlocks2630.cpp
         src/BedrockBlocks2640.cpp
         src/BedrockBlocks2650.cpp
         src/BedrockBlocks2660.cpp
+        src/BedrockBlocks2670.cpp
     src/BedrockDataDrivenBlocks.cpp
         src/BedrockBlockTables.cpp
         src/BedrockEffectIds.cpp
@@ -27,6 +27,7 @@ basalt_module(wire-bedrock
         src/BedrockEntityNames.cpp
         src/BedrockItemNames.cpp
         src/BedrockItems.cpp
+        src/BedrockItemDefinitions.cpp
         src/BedrockMaps.cpp
         src/BedrockMapConversion.cpp
         src/BedrockParticleNames.cpp

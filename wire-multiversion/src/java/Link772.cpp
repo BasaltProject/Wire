@@ -1,4 +1,5 @@
 #include <basalt/wire/common/SafeInt.hpp>
+#include <basalt/wire/multiversion/java/Explode777.hpp>
 #include <basalt/wire/multiversion/java/Link772.hpp>
 #include <basalt/wire/protocol/ProtocolBuffer.hpp>
 #include <basalt/wire/protocol/VarInt.hpp>
@@ -96,7 +97,7 @@ bool Link772::clientbound(ProtocolState state, MutablePacket& packet) {
         break;
     case play::ExplodePacket::kId:
         rewrite(packet, [](io::ByteBuffer& input, io::ByteBuffer& output) {
-            const auto explode = play::ExplodePacket::read(input);
+            const auto explode = Explode777::read(input);
             if (!explode.has_value()) {
                 return;
             }

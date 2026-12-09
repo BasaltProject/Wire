@@ -164,7 +164,7 @@ struct ChatTypeBound {
 
 /// Clientbound, id 0x42: a player's message, with whatever proof of it the server holds.
 struct PlayerChatPacket {
-    static constexpr std::int32_t kId = 0x42;
+    static constexpr std::int32_t kId = 0x43;
 
     std::int32_t globalIndex = 0;
     common::Uuid sender;
@@ -185,7 +185,7 @@ struct PlayerChatPacket {
 };
 
 struct DisguisedChatPacket {
-    static constexpr std::int32_t kId = 0x21;
+    static constexpr std::int32_t kId = 0x22;
 
     text::Component message;
     ChatTypeBound chatType;

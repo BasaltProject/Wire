@@ -17,6 +17,8 @@ inline constexpr std::array<std::int32_t, 92> kNativeLiving = {
 
 inline constexpr std::int32_t kArmorStand = 5;
 inline constexpr std::int32_t kMannequin = 84;
+/// The player's entity type as 26.3 numbers it, which is what the translators below 26.4 work in.
+inline constexpr std::int32_t kPlayerType = 159;
 
 /// Whether a far end spawns this type as a mob: before 1.14 an armor stand, and what stands in for one, was an object.
 [[nodiscard]] constexpr bool nativeLiving(std::int32_t type, std::int32_t farEnd) noexcept {

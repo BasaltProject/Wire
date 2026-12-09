@@ -28,7 +28,7 @@ struct ColumnShape {
 using FillBlocks = std::function<void(std::int32_t section, std::span<std::int32_t> blocks)>;
 
 /// Fills one section's biomes as Bedrock ids.
-using FillBiomes = std::function<void(std::int32_t section, BiomeQuarts& quarts)>;
+using FillBiomes = std::function<void(std::int32_t section, BiomeBlocks& blocks)>;
 
 /// Writes the block entity tags of a column, asked for once its blocks have been read so they can be noted on the way.
 using FillBlockEntities = std::function<void(io::ByteBuffer& tags)>;

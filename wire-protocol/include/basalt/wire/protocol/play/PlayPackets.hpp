@@ -17,7 +17,7 @@ namespace basalt::wire::protocol::play {
 
 /// Clientbound, id 0x32: everything the client needs to enter the game.
 struct LoginPlayPacket {
-    static constexpr std::int32_t kId = 0x32;
+    static constexpr std::int32_t kId = 0x33;
 
     std::int32_t entityId = 0;
     bool isHardcore = false;
@@ -44,10 +44,10 @@ inline constexpr std::int32_t kPlayerLoadedId = 0x2c;
 inline constexpr std::int32_t kPunchId = 0x2e;
 
 /// Tags sent again during play: the same body as the configuration packet.
-inline constexpr std::int32_t kUpdateTagsId = 0x89;
+inline constexpr std::int32_t kUpdateTagsId = 0x8a;
 
 struct PlayerPositionPacket {
-    static constexpr std::int32_t kId = 0x49;
+    static constexpr std::int32_t kId = 0x4a;
 
     std::int32_t teleportId = 0;
     double x = 0.0;
@@ -84,7 +84,7 @@ struct AcceptTeleportationPacket {
 };
 
 struct SpawnPositionPacket {
-    static constexpr std::int32_t kId = 0x63;
+    static constexpr std::int32_t kId = 0x64;
 
     GlobalPos globalPos;
     float yaw = 0.0F;
@@ -113,7 +113,7 @@ struct PlayerInfoEntry {
 
 /// The action set is a bitset over vanilla's enum, so its ordinals are protocol.
 struct PlayerInfoUpdatePacket {
-    static constexpr std::int32_t kId = 0x47;
+    static constexpr std::int32_t kId = 0x48;
 
     static constexpr std::uint8_t kAddPlayer = 1 << 0;
     static constexpr std::uint8_t kInitializeChat = 1 << 1;
@@ -147,7 +147,7 @@ struct PlayerInfoUpdatePacket {
 };
 
 struct PlayerInfoRemovePacket {
-    static constexpr std::int32_t kId = 0x46;
+    static constexpr std::int32_t kId = 0x47;
 
     std::vector<common::Uuid> players;
 
@@ -159,7 +159,7 @@ struct PlayerInfoRemovePacket {
 
 /// parity: `PositionMoveRotation` is position, velocity, then two float rotations.
 struct EntityTeleportPacket {
-    static constexpr std::int32_t kId = 0x80;
+    static constexpr std::int32_t kId = 0x81;
 
     std::int32_t entityId = 0;
     double x = 0.0;
@@ -182,7 +182,7 @@ struct EntityTeleportPacket {
 };
 
 struct PlayKeepAlivePacket {
-    static constexpr std::int32_t kClientboundId = 0x2d;
+    static constexpr std::int32_t kClientboundId = 0x2e;
     static constexpr std::int32_t kServerboundId = 0x1c;
 
     std::int64_t keepAliveId = 0;
@@ -194,7 +194,7 @@ struct PlayKeepAlivePacket {
 };
 
 struct SystemChatPacket {
-    static constexpr std::int32_t kId = 0x7c;
+    static constexpr std::int32_t kId = 0x7d;
 
     text::Component content;
     bool isActionBar = false;
@@ -206,7 +206,7 @@ struct SystemChatPacket {
 };
 
 struct PlayDisconnectPacket {
-    static constexpr std::int32_t kId = 0x20;
+    static constexpr std::int32_t kId = 0x21;
 
     text::Component reason;
 
@@ -248,7 +248,7 @@ struct ServerboundPositionLookPacket {
 };
 
 struct BlockChangedAckPacket {
-    static constexpr std::int32_t kId = 0x04;
+    static constexpr std::int32_t kId = 0x05;
 
     std::int32_t sequence = 0;
 

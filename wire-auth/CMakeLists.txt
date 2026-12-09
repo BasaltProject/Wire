@@ -3,6 +3,7 @@ basalt_module(wire-auth
         src/BasaltForwarding.cpp
         src/Cfb8Cipher.cpp
         src/HttpsClient.cpp
+        src/KeyExchange.cpp
         src/MojangSessionService.cpp
         src/LoginAuthentication.cpp
         src/LegacyForwarding.cpp

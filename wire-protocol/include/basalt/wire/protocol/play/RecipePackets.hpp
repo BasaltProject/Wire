@@ -109,7 +109,7 @@ struct RecipeBookEntry {
 };
 
 struct RecipeBookAddPacket {
-    static constexpr std::int32_t kId = 0x4b;
+    static constexpr std::int32_t kId = 0x4c;
 
     std::vector<RecipeBookEntry> entries;
     bool replace = false;
@@ -136,7 +136,7 @@ struct PlaceRecipePacket {
 
 /// Clientbound, id 0x40: shows the recipe as ghost items when the ingredients are missing.
 struct PlaceGhostRecipePacket {
-    static constexpr std::int32_t kId = 0x40;
+    static constexpr std::int32_t kId = 0x41;
 
     std::int32_t containerId = 0;
     RecipeDisplay display;
@@ -152,7 +152,7 @@ inline constexpr std::int32_t kRecipeBookTypes = 4;
 
 /// Clientbound, id 0x4d: open and filtering flags for crafting, furnace, blast furnace and smoker.
 struct RecipeBookSettingsPacket {
-    static constexpr std::int32_t kId = 0x4d;
+    static constexpr std::int32_t kId = 0x4e;
 
     struct Type {
         bool open = false;
@@ -196,7 +196,7 @@ struct RecipeBookSeenPacket {
 };
 
 struct RecipeBookRemovePacket {
-    static constexpr std::int32_t kId = 0x4c;
+    static constexpr std::int32_t kId = 0x4d;
 
     std::vector<std::int32_t> recipeIds;
 
@@ -223,7 +223,7 @@ struct ItemPropertySet {
 
 /// Clientbound, id 0x88: the recipes a client needs to have itself.
 struct UpdateRecipesPacket {
-    static constexpr std::int32_t kId = 0x88;
+    static constexpr std::int32_t kId = 0x89;
 
     std::vector<ItemPropertySet> propertySets;
     std::vector<StonecutterOption> stonecutter;

@@ -213,7 +213,7 @@ TEST_CASE("a score line names its kind itself from 26.40 on") {
 }
 
 TEST_CASE("hitting an entity names the hand from 26.60 on") {
-    for (const int protocol : {kNativeBedrockProtocol - 1, kNativeBedrockProtocol}) {
+    for (const int protocol : {kEntityUseHandProtocol - 1, kEntityUseHandProtocol}) {
         CAPTURE(protocol);
         io::ByteBuffer body;
         writeVarInt(body, 0);
@@ -236,5 +236,25 @@ TEST_CASE("hitting an entity names the hand from 26.60 on") {
         CHECK(read.entityUse->runtimeEntityId == 42);
         CHECK(read.entityUse->hotbarSlot == 4);
         CHECK(wire.readableBytes() == 0);
+    }
+}
+
+TEST_CASE("a popup carries its parameters, and from 26.70 whether it queues") {
+    for (const int protocol : {kTextQueueProtocol - 1, kTextQueueProtocol}) {
+        CAPTURE(protocol);
+        io::ByteBuffer body;
+        writeText(body, TextType::JukeboxPopup, "", "song", protocol);
+        CHECK(body.readByte() == 0);
+        CHECK(body.readByte() == 2);
+        CHECK(body.readByte() == 4);
+        CHECK(readString(body) == "song");
+        CHECK(readVarUInt(body) == 0);
+        if (protocol >= kTextQueueProtocol) {
+            CHECK(body.readByte() == 0);
+        }
+        CHECK(readString(body).empty());
+        CHECK(readString(body).empty());
+        CHECK(body.readByte() == 0);
+        CHECK(body.readableBytes() == 0);
     }
 }

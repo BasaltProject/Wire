@@ -12,7 +12,7 @@ namespace {
 namespace paletted = protocol::play::palettedContainer;
 
 constexpr std::size_t kBlocksPerSection = 16 * 16 * 16;
-constexpr std::size_t kBiomesPerSection = 4 * 4 * 4;
+constexpr std::size_t kBiomeCellsPerSection = 4 * 4 * 4;
 /// The overworld's 384 blocks from y -64; the other vanilla dimensions start at 0.
 constexpr std::size_t kOverworldSections = 24;
 constexpr std::int32_t kOverworldMinY = -64;
@@ -60,7 +60,9 @@ void BlockEntityStates::Chunk::read() const {
             static_cast<void>(input.readShort());
         }
         std::vector<std::int32_t> section = paletted::read(input, kBlocksPerSection, paletted::kBlockMaxIndirectBits);
-        static_cast<void>(paletted::read(input, kBiomesPerSection, paletted::kBiomeMaxIndirectBits));
+        static_cast<void>(blockBiomes_
+                              ? paletted::read(input, kBlocksPerSection, paletted::kBiomeMaxIndirectBits)
+                              : paletted::read(input, kBiomeCellsPerSection, paletted::kNoiseBiomeMaxIndirectBits));
         if (input.failed() || section.size() != kBlocksPerSection) {
             break;
         }

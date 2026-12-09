@@ -57,4 +57,10 @@ using AuthenticationFetch = std::function<std::expected<HttpsResponse, HttpsErro
 authenticateLogin(const SessionKeyPair& key, const OnlineLoginRequest& request, std::stop_token stop,
                   const AuthenticationFetch& fetch = {});
 
+/// The session service half on its own, for a 26.4 exchange whose hash KeyExchange made. Worker only.
+[[nodiscard]] std::expected<SessionProfile, LoginAuthenticationError>
+authenticateSession(std::string_view name, std::string_view address, std::string_view hash,
+                    std::chrono::steady_clock::time_point deadline, std::stop_token stop,
+                    const AuthenticationFetch& fetch = {});
+
 } // namespace basalt::wire::auth

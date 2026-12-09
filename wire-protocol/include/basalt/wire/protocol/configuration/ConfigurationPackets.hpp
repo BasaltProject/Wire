@@ -175,7 +175,7 @@ struct ConfigurationDisconnectPacket {
 /// parity: `ClientboundResourcePackPushPacket`.
 struct ResourcePackPushPacket {
     static constexpr std::int32_t kConfigurationId = 0x09;
-    static constexpr std::int32_t kPlayId = 0x52;
+    static constexpr std::int32_t kPlayId = 0x53;
 
     common::Uuid id;
     std::string url;
@@ -206,7 +206,7 @@ struct ResourcePackResponsePacket {
 /// parity: `ClientboundPostEffectsPacket`.
 struct PostEffectsPacket {
     static constexpr std::int32_t kConfigurationId = 0x0a;
-    static constexpr std::int32_t kPlayId = 0x53;
+    static constexpr std::int32_t kPlayId = 0x54;
 
     std::vector<std::string> effects;
 

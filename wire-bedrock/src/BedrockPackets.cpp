@@ -236,12 +236,16 @@ std::optional<RequestNetworkSettings> readRequestNetworkSettings(io::ByteBuffer&
     return request;
 }
 
-void writeNetworkSettings(io::ByteBuffer& buffer, std::uint16_t compressionThreshold, std::uint16_t algorithm) {
+void writeNetworkSettings(io::ByteBuffer& buffer, std::uint16_t compressionThreshold, std::uint16_t algorithm,
+                          const int protocol) {
     writeShortLE(buffer, compressionThreshold);
     writeShortLE(buffer, algorithm);
     writeBool(buffer, false);
     buffer.writeByte(0);
     writeFloatLE(buffer, 0.0F);
+    if (protocol >= kSctpRecoveryProfileProtocol) {
+        buffer.writeByte(0);
+    }
 }
 
 std::optional<LoginRequest> readLogin(io::ByteBuffer& buffer) {
@@ -360,10 +364,16 @@ void writeDisconnect(io::ByteBuffer& buffer, std::string_view reason) {
     writeString(buffer, "");
 }
 
+namespace {
+
+std::int32_t bedrockGameType(const std::int32_t javaGamemode) { return javaGamemode == 3 ? 6 : javaGamemode; }
+
+} // namespace
+
 void writeStartGame(io::ByteBuffer& buffer, const StartGameInfo& info, const int protocol) {
     writeVarLong(buffer, info.uniqueEntityId);
     writeVarULong(buffer, info.runtimeEntityId);
-    writeVarInt(buffer, info.playerGameType);
+    writeVarInt(buffer, bedrockGameType(info.playerGameType));
     writeFloatLE(buffer, info.x);
     writeFloatLE(buffer, info.y);
     writeFloatLE(buffer, info.z);
@@ -400,7 +410,18 @@ void writeStartGame(io::ByteBuffer& buffer, const StartGameInfo& info, const int
     writeBool(buffer, info.commandsEnabled);
     writeBool(buffer, false);
     writeVarUInt(buffer, 0);
-    writeIntLE(buffer, 0);
+    if (protocol >= kDataDrivenBlocksProtocol) {
+        // Without these toggles the client ignores the data driven block definitions (26.4 blocks draw as unknown).
+        constexpr std::array<std::string_view, 3> kExperiments = {"data_driven_items", "upcoming_creator_features",
+                                                                  "experimental_molang_features"};
+        writeIntLE(buffer, static_cast<std::int32_t>(kExperiments.size()));
+        for (const std::string_view name : kExperiments) {
+            writeString(buffer, name);
+            writeBool(buffer, true);
+        }
+    } else {
+        writeIntLE(buffer, 0);
+    }
     writeBool(buffer, false);
     writeBool(buffer, false);
     writeBool(buffer, false);
@@ -443,8 +464,8 @@ void writeStartGame(io::ByteBuffer& buffer, const StartGameInfo& info, const int
     writeLongLE(buffer, info.currentTick);
     writeVarInt(buffer, 0);
     if (protocol >= kDataDrivenBlocksProtocol) {
-        writeVarUInt(buffer, static_cast<std::uint32_t>(dataDrivenBlockCount()));
-        buffer.writeBytes(dataDrivenBlocks());
+        writeVarUInt(buffer, static_cast<std::uint32_t>(dataDrivenBlockCount(protocol)));
+        buffer.writeBytes(dataDrivenBlocks(protocol));
     } else {
         writeVarUInt(buffer, 0);
     }
@@ -507,7 +528,9 @@ void writeTeleport(io::ByteBuffer& buffer, const std::uint64_t runtimeEntityId, 
     writeVarULong(buffer, tick);
 }
 
-void writeSetPlayerGameType(io::ByteBuffer& buffer, const std::int32_t gameType) { writeVarInt(buffer, gameType); }
+void writeSetPlayerGameType(io::ByteBuffer& buffer, const std::int32_t gameType) {
+    writeVarInt(buffer, bedrockGameType(gameType));
+}
 
 void writeSetTitle(io::ByteBuffer& buffer, const TitleType type, const std::string_view text, const std::int32_t fadeIn,
                    const std::int32_t stay, const std::int32_t fadeOut) {
@@ -1197,17 +1220,25 @@ std::optional<PlayerAuthInput> readPlayerAuthInput(io::ByteBuffer& buffer, const
 }
 
 void writeText(io::ByteBuffer& buffer, TextType type, std::string_view source, std::string_view message,
-               std::string_view xuid) {
+               const int protocol, std::string_view xuid) {
     const bool withAuthor = type == TextType::Chat || type == TextType::Whisper || type == TextType::Announcement;
+    const bool withParameters =
+        type == TextType::Translation || type == TextType::Popup || type == TextType::JukeboxPopup;
 
     writeBool(buffer, false);
-    buffer.writeByte(withAuthor ? 1 : 0);
+    buffer.writeByte(withAuthor ? 1 : withParameters ? 2 : 0);
     buffer.writeByte(static_cast<std::uint8_t>(type));
     if (withAuthor) {
         writeString(buffer, source);
     }
     // A client with an empty line to draw logs a complaint and draws nothing, so it gets a space.
     writeString(buffer, message.empty() ? std::string_view{" "} : message);
+    if (withParameters) {
+        writeVarUInt(buffer, 0);
+        if (protocol >= kTextQueueProtocol) {
+            writeBool(buffer, false);
+        }
+    }
     writeString(buffer, xuid);
     writeString(buffer, "");
     writeBool(buffer, false);
@@ -1800,9 +1831,14 @@ void writeItemComponent(io::ByteBuffer& buffer, const int protocol) {
         }
         writeString(buffer, palette[at]);
         writeShortLE(buffer, static_cast<std::uint16_t>(wireItemId(static_cast<std::int32_t>(at) + 1)));
-        writeBool(buffer, false);
-        writeVarInt(buffer, 2); // ItemVersion::None, what a vanilla item carries.
-        writeEmptyCompound(buffer);
+        const ItemDefinition definition = bedrockItemDefinition(palette[at], protocol);
+        writeBool(buffer, definition.componentBased);
+        writeVarInt(buffer, definition.version);
+        if (definition.components.empty()) {
+            writeEmptyCompound(buffer);
+        } else {
+            buffer.writeBytes(definition.components);
+        }
     }
 }
 
@@ -1978,6 +2014,11 @@ void writePlaySound(io::ByteBuffer& buffer, const std::string_view sound, const 
         }
     }
     if (protocol >= kSoundPlaybackProtocol) {
+        writeBool(buffer, false);
+    }
+    if (protocol >= kSoundAttachProtocol) {
+        // No start delay and no entity to follow.
+        writeBool(buffer, false);
         writeBool(buffer, false);
     }
 }
@@ -2283,7 +2324,7 @@ void writeAddPlayer(io::ByteBuffer& buffer, const AddPlayerInfo& info, const int
     writeFloatLE(buffer, info.yaw);
     writeFloatLE(buffer, info.yaw);
     writeAirItem(buffer, protocol);
-    writeVarInt(buffer, info.gameType);
+    writeVarInt(buffer, bedrockGameType(info.gameType));
 
     writeVarUInt(buffer, 5);
     writeMetadataLong(buffer, EntityDataId::Flags,
@@ -2713,6 +2754,9 @@ void writeTransfer(io::ByteBuffer& buffer, const std::string_view address, const
     writeShortLE(buffer, port);
     writeBool(buffer, true);
     if (writesNativeShapes(protocol)) {
+        writeBool(buffer, false);
+    }
+    if (protocol >= kTransferUiProtocol) {
         writeBool(buffer, false);
     }
 }

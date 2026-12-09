@@ -51,7 +51,7 @@ struct AdvancementProgressData {
 
 /// parity: `ClientboundUpdateAdvancementsPacket`.
 struct UpdateAdvancementsPacket {
-    static constexpr std::int32_t kId = 0x85;
+    static constexpr std::int32_t kId = 0x86;
 
     bool reset = false;
     std::vector<AdvancementEntry> added;
@@ -69,7 +69,7 @@ struct UpdateAdvancementsPacket {
 };
 
 struct SelectAdvancementsTabPacket {
-    static constexpr std::int32_t kId = 0x57;
+    static constexpr std::int32_t kId = 0x58;
 
     std::optional<std::string> tab;
 

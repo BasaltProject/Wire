@@ -73,6 +73,14 @@ inline constexpr int kDataDrivenBlocksProtocol = 2193;
 
 inline constexpr int kSoundEventTypeProtocol = 2225;
 
+inline constexpr int kSctpRecoveryProfileProtocol = 2259;
+
+inline constexpr int kSoundAttachProtocol = 2259;
+
+inline constexpr int kTransferUiProtocol = 2259;
+
+inline constexpr int kTextQueueProtocol = 2259;
+
 /// What a client asks for before anything else, and the only packet either side sends in the clear and uncompressed.
 struct RequestNetworkSettings {
     int protocolVersion = 0;
@@ -80,7 +88,8 @@ struct RequestNetworkSettings {
 
 [[nodiscard]] std::optional<RequestNetworkSettings> readRequestNetworkSettings(io::ByteBuffer& buffer);
 
-void writeNetworkSettings(io::ByteBuffer& buffer, std::uint16_t compressionThreshold, std::uint16_t algorithm);
+void writeNetworkSettings(io::ByteBuffer& buffer, std::uint16_t compressionThreshold, std::uint16_t algorithm,
+                          int protocol);
 
 struct LoginRequest {
     int protocolVersion = 0;
@@ -181,7 +190,7 @@ enum class TextType : std::uint8_t {
 };
 
 /// The source is only written for the types that carry a name.
-void writeText(io::ByteBuffer& buffer, TextType type, std::string_view source, std::string_view message,
+void writeText(io::ByteBuffer& buffer, TextType type, std::string_view source, std::string_view message, int protocol,
                std::string_view xuid = {});
 
 /// What a client typed, or whatever else it sent as text.

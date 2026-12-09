@@ -74,15 +74,18 @@ void writeBiomeDefinitionList(io::ByteBuffer& buffer) {
     strings.write(buffer);
 }
 
-void writeBiomeSection(io::ByteBuffer& buffer, const BiomeQuarts& quarts) {
+void writeBiomeSection(io::ByteBuffer& buffer, const BiomeBlocks& blocks) {
     std::vector<std::int32_t> palette;
-    std::array<std::uint16_t, 64> indices{};
-    for (std::size_t quart = 0; quart < quarts.size(); ++quart) {
-        const auto found = std::ranges::find(palette, quarts[quart]);
-        indices[quart] = static_cast<std::uint16_t>(found - palette.begin());
-        if (found == palette.end()) {
-            palette.push_back(quarts[quart]);
+    std::array<std::uint16_t, 4096> indices{};
+    std::size_t last = 0;
+    for (std::size_t block = 0; block < blocks.size(); ++block) {
+        if (palette.empty() || blocks[block] != palette[last]) {
+            last = static_cast<std::size_t>(std::ranges::find(palette, blocks[block]) - palette.begin());
+            if (last == palette.size()) {
+                palette.push_back(blocks[block]);
+            }
         }
+        indices[block] = static_cast<std::uint16_t>(last);
     }
     if (palette.size() == 1) {
         buffer.writeByte(0x01);
@@ -96,10 +99,10 @@ void writeBiomeSection(io::ByteBuffer& buffer, const BiomeQuarts& quarts) {
         std::uint32_t word = 0;
         for (std::size_t slot = 0; slot < perWord && at + slot < kBlocks; ++slot) {
             const std::size_t block = at + slot;
-            const std::size_t x = (block >> 10U) & 3U;
-            const std::size_t z = (block >> 6U) & 3U;
-            const std::size_t y = (block >> 2U) & 3U;
-            word |= static_cast<std::uint32_t>(indices[(((y << 2U) | z) << 2U) | x]) << (slot * bits);
+            const std::size_t x = (block >> 8U) & 15U;
+            const std::size_t z = (block >> 4U) & 15U;
+            const std::size_t y = block & 15U;
+            word |= static_cast<std::uint32_t>(indices[(((y << 4U) | z) << 4U) | x]) << (slot * bits);
         }
         writeIntLE(buffer, static_cast<std::int32_t>(word));
     }

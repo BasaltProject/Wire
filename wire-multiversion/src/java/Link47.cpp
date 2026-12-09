@@ -23,8 +23,8 @@ namespace play = protocol::play;
 
 constexpr std::int16_t kEmptySlot = -1;
 /// parity: ClientboundMoveEntityPacket, numbered as this server does.
-constexpr std::int32_t kMoveEntityPos = 54;
-constexpr std::int32_t kMoveEntityPosRot = 55;
+constexpr std::int32_t kMoveEntityPos = 55;
+constexpr std::int32_t kMoveEntityPosRot = 56;
 constexpr double kMoveUnits = 4096.0;
 constexpr std::int64_t kUnitsPerFixed = 128;
 constexpr std::int32_t kTeleportEntity47 = 0x18;

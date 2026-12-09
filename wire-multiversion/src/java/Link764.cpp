@@ -19,7 +19,7 @@ namespace play = protocol::play;
 using protocol::ProtocolState;
 
 /// parity: ClientboundServerDataPacket, numbered as this server does.
-constexpr std::int32_t kServerData = 88;
+constexpr std::int32_t kServerData = 89;
 
 constexpr std::size_t kUuidBytes = 16;
 constexpr std::size_t kSignatureBytes = 256;

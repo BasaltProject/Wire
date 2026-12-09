@@ -2,6 +2,7 @@
 #include <basalt/wire/multiversion/java/LoginFields.hpp>
 #include <basalt/wire/multiversion/java/LongMaskLight.hpp>
 #include <basalt/wire/multiversion/java/NativeParticles.hpp>
+#include <basalt/wire/multiversion/java/Tables777.hpp>
 #include <basalt/wire/protocol/ProtocolBuffer.hpp>
 #include <basalt/wire/protocol/VarInt.hpp>
 #include <basalt/wire/protocol/configuration/ConfigurationPackets.hpp>
@@ -31,9 +32,9 @@ using protocol::ProtocolState;
 using Shape = play::ParticleOptionShape;
 
 /// parity: the three move packets of 26.3, which have no struct here because the server never sends them.
-constexpr std::int32_t kMoveEntityPos = 54;
-constexpr std::int32_t kMoveEntityPosRot = 55;
-constexpr std::int32_t kMoveEntityRot = 57;
+constexpr std::int32_t kMoveEntityPos = 55;
+constexpr std::int32_t kMoveEntityPosRot = 56;
+constexpr std::int32_t kMoveEntityRot = 58;
 
 constexpr std::int32_t kAnimate776 = 0x02;
 constexpr std::uint8_t kSwingMainHand776 = 0;
@@ -325,7 +326,7 @@ bool Link776::clientbound(ProtocolState state, MutablePacket& packet) {
         io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
         const std::int32_t containerId = protocol::varInt::read(input);
         const std::int32_t menu = target_->menu.unmap(protocol::varInt::read(input));
-        if (menu == play::menuType::kBrewingStand) {
+        if (menu == tables777().menu.map(play::menuType::kBrewingStand)) {
             brewingStands_.insert(containerId);
         } else {
             brewingStands_.erase(containerId);

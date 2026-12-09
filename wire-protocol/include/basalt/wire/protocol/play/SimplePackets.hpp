@@ -13,7 +13,7 @@ namespace basalt::wire::protocol::play {
 
 /// Clientbound, id 0x16: an item that cannot be used again yet.
 struct CooldownPacket {
-    static constexpr std::int32_t kId = 0x16;
+    static constexpr std::int32_t kId = 0x17;
 
     std::string cooldownGroup;
     std::int32_t durationTicks = 0;
@@ -26,7 +26,7 @@ struct CooldownPacket {
 
 /// The body has no length prefix of its own: whatever is left in the frame after the channel name is the payload.
 struct CustomPayloadPacket {
-    static constexpr std::int32_t kClientboundId = 0x18;
+    static constexpr std::int32_t kClientboundId = 0x19;
     static constexpr std::int32_t kServerboundId = 0x16;
     /// The one vanilla sends itself, and the reason a server sees a payload before any plugin does.
     static constexpr std::string_view kBrandChannel = "minecraft:brand";
@@ -50,7 +50,7 @@ struct StatCounter {
 };
 
 struct AwardStatsPacket {
-    static constexpr std::int32_t kId = 0x03;
+    static constexpr std::int32_t kId = 0x04;
 
     /// parity: the registration order of Stats in `minecraft:stat_type`.
     static constexpr std::int32_t kTypeMined = 0;
@@ -89,7 +89,7 @@ struct ChunkBiomeData {
 };
 
 struct ChunksBiomesPacket {
-    static constexpr std::int32_t kId = 0x0d;
+    static constexpr std::int32_t kId = 0x0e;
 
     std::vector<ChunkBiomeData> chunks;
 
@@ -109,7 +109,7 @@ struct ExplosionParticle {
 };
 
 struct ExplodePacket {
-    static constexpr std::int32_t kId = 0x24;
+    static constexpr std::int32_t kId = 0x25;
     /// parity: Level.DEFAULT_EXPLOSION_BLOCK_PARTICLES.
     static constexpr float kPoofScaling = 0.5F;
     static constexpr float kSmokeScaling = 1.0F;
@@ -119,13 +119,9 @@ struct ExplodePacket {
     double z = 0.0;
     float radius = 0.0F;
     std::int32_t blockCount = 0;
-    std::optional<double> knockbackX;
-    double knockbackY = 0.0;
-    double knockbackZ = 0.0;
-    std::int32_t particleId = 0;
-    std::string sound;
+    std::optional<std::int32_t> particleId;
+    std::optional<std::string> sound;
     std::vector<ExplosionParticle> blockParticles;
-    bool playSound = true;
 
     void write(io::ByteBuffer& buffer) const;
     /// Only the sound holder write emits is understood: a direct name, never a registry id.

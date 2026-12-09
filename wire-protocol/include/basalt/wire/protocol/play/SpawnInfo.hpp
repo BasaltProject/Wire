@@ -30,10 +30,8 @@ struct GlobalPos {
 struct SpawnInfo {
     std::int32_t dimension = 0;
     std::string dimensionName;
-    std::int64_t hashedSeed = 0;
     Gamemode gamemode = Gamemode::Survival;
     std::int32_t previousGamemode = -1;
-    bool isDebug = false;
     bool isFlat = false;
     std::optional<GlobalPos> death;
     std::int32_t portalCooldown = 0;

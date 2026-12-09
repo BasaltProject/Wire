@@ -7,7 +7,8 @@
 
 namespace basalt::wire::multiversion::java {
 
-bool renumberClickItems(std::vector<std::uint8_t>& body, const ComposedIdMap& items) {
+bool renumberClickItems(std::vector<std::uint8_t>& body, const ComposedIdMap& items, const ComposedIdMap* components) {
+    const auto component = [components](std::int32_t id) { return components == nullptr ? id : components->unmap(id); };
     constexpr std::int32_t kMaxChanged = 128;
     io::ByteBuffer in = io::ByteBuffer::wrap(body);
     io::ByteBuffer out;
@@ -36,14 +37,14 @@ bool renumberClickItems(std::vector<std::uint8_t>& body, const ComposedIdMap& it
         protocol::varInt::write(out, protocol::varInt::read(in));
         const std::int32_t added = protocol::readCollectionSize(in, 5);
         protocol::varInt::write(out, added);
-        for (std::int32_t component = 0; component < added && !in.failed(); ++component) {
-            protocol::varInt::write(out, protocol::varInt::read(in));
+        for (std::int32_t index2 = 0; index2 < added && !in.failed(); ++index2) {
+            protocol::varInt::write(out, component(protocol::varInt::read(in)));
             out.writeInt(in.readInt());
         }
         const std::int32_t removed = protocol::readCollectionSize(in, 1);
         protocol::varInt::write(out, removed);
-        for (std::int32_t component = 0; component < removed && !in.failed(); ++component) {
-            protocol::varInt::write(out, protocol::varInt::read(in));
+        for (std::int32_t index2 = 0; index2 < removed && !in.failed(); ++index2) {
+            protocol::varInt::write(out, component(protocol::varInt::read(in)));
         }
     }
     if (in.failed()) {

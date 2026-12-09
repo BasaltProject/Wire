@@ -19,12 +19,12 @@ struct TitleTextPacket {
     friend bool operator==(const TitleTextPacket&, const TitleTextPacket&) = default;
 };
 
-inline constexpr std::int32_t kSetTitleTextId = 0x74;
-inline constexpr std::int32_t kSetSubtitleTextId = 0x72;
-inline constexpr std::int32_t kSetActionBarTextId = 0x59;
+inline constexpr std::int32_t kSetTitleTextId = 0x75;
+inline constexpr std::int32_t kSetSubtitleTextId = 0x73;
+inline constexpr std::int32_t kSetActionBarTextId = 0x5a;
 
 struct SetTitlesAnimationPacket {
-    static constexpr std::int32_t kId = 0x75;
+    static constexpr std::int32_t kId = 0x76;
 
     std::int32_t fadeIn = 0;
     std::int32_t stay = 0;
@@ -37,7 +37,7 @@ struct SetTitlesAnimationPacket {
 };
 
 struct ClearTitlesPacket {
-    static constexpr std::int32_t kId = 0x0e;
+    static constexpr std::int32_t kId = 0x0f;
 
     bool resetTimes = false;
 
@@ -67,7 +67,7 @@ enum class SoundSource : std::uint8_t {
 [[nodiscard]] std::optional<SoundSource> soundSourceByCommandName(std::string_view name) noexcept;
 
 struct SoundPacket {
-    static constexpr std::int32_t kId = 0x77;
+    static constexpr std::int32_t kId = 0x78;
     static constexpr double kLocationAccuracy = 8.0;
 
     std::string sound;
@@ -87,7 +87,7 @@ struct SoundPacket {
 
 /// The flag byte is vanilla's: 1 means a source follows, 2 a name.
 struct StopSoundPacket {
-    static constexpr std::int32_t kId = 0x79;
+    static constexpr std::int32_t kId = 0x7a;
 
     std::optional<std::string> sound;
     std::optional<SoundSource> source;
@@ -124,7 +124,7 @@ struct CommandSuggestion {
 };
 
 struct CommandSuggestionsPacket {
-    static constexpr std::int32_t kId = 0x0f;
+    static constexpr std::int32_t kId = 0x10;
 
     std::int32_t id = 0;
     std::int32_t start = 0;

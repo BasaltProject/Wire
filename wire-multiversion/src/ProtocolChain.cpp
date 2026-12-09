@@ -3,6 +3,7 @@
 #include <basalt/wire/multiversion/java/RegistryMembers.hpp>
 #include <basalt/wire/nbt/NbtTag.hpp>
 #include <basalt/wire/protocol/configuration/ConfigurationPackets.hpp>
+#include <basalt/wire/protocol/play/ItemComponent.hpp>
 
 #include <algorithm>
 #include <cstdint>
@@ -220,7 +221,48 @@ void ProtocolChain::clientbound(protocol::ProtocolState state, std::int32_t id, 
 
 void ProtocolChain::clientboundFrom(std::size_t first, protocol::ProtocolState state, std::int32_t id,
                                     std::span<const std::uint8_t> body, const Emit& emit) const {
-    clientboundAt(first, links_.size(), state, id, id, body, emit);
+    using protocol::play::ComponentLayoutScope;
+    if (edge_ == nullptr || first != 0) {
+        const ComponentLayoutScope older{edge_ != nullptr};
+        clientboundAt(first, links_.size(), state, id, id, body, nativeEmit(emit));
+        return;
+    }
+    if (stepwise_) {
+        // Climbing: the links make a 26.3 packet, the edge makes it this build's.
+        const Emit through = [&](std::int32_t madeId, std::span<const std::uint8_t> madeBody) {
+            throughEdge(true, state, madeId, madeBody, emit);
+        };
+        const ComponentLayoutScope older{true};
+        clientboundAt(first, links_.size(), state, id, id, body, through);
+        return;
+    }
+    throughEdge(true, state, id, body, [&](std::int32_t madeId, std::span<const std::uint8_t> madeBody) {
+        const ComponentLayoutScope older{true};
+        clientboundAt(0, links_.size(), state, madeId, madeId, madeBody, nativeEmit(emit));
+    });
+}
+
+ProtocolChain::Emit ProtocolChain::nativeEmit(const Emit& emit) {
+    return [&emit](std::int32_t id, std::span<const std::uint8_t> body) {
+        const protocol::play::ComponentLayoutScope native{false};
+        emit(id, body);
+    };
+}
+
+void ProtocolChain::throughEdge(bool toClient, protocol::ProtocolState state, std::int32_t id,
+                                std::span<const std::uint8_t> body, const Emit& emit) const {
+    MutablePacket packet;
+    packet.reset(id, id, std::vector<std::uint8_t>{body.begin(), body.end()});
+    {
+        const protocol::play::ComponentLayoutScope native{false};
+        if (!(toClient ? edge_->clientbound(state, packet) : edge_->serverbound(state, packet))) {
+            return;
+        }
+    }
+    emit(packet.id, packet.body);
+    for (const auto& [extraId, extraBody] : packet.extras) {
+        emit(extraId, extraBody);
+    }
 }
 
 void ProtocolChain::clientboundUpTo(std::size_t last, protocol::ProtocolState state, std::int32_t id,
@@ -322,6 +364,27 @@ void ProtocolChain::clientboundAt(std::size_t first, std::size_t last, protocol:
 
 void ProtocolChain::serverbound(protocol::ProtocolState state, std::int32_t id, std::span<const std::uint8_t> body,
                                 const Emit& emit) const {
+    using protocol::play::ComponentLayoutScope;
+    if (edge_ == nullptr) {
+        serverboundLinks(state, id, body, emit);
+        return;
+    }
+    if (stepwise_) {
+        throughEdge(false, state, id, body, [&](std::int32_t madeId, std::span<const std::uint8_t> madeBody) {
+            const ComponentLayoutScope older{true};
+            serverboundLinks(state, madeId, madeBody, nativeEmit(emit));
+        });
+        return;
+    }
+    const Emit through = [&](std::int32_t madeId, std::span<const std::uint8_t> madeBody) {
+        throughEdge(false, state, madeId, madeBody, emit);
+    };
+    const ComponentLayoutScope older{true};
+    serverboundLinks(state, id, body, through);
+}
+
+void ProtocolChain::serverboundLinks(protocol::ProtocolState state, std::int32_t id, std::span<const std::uint8_t> body,
+                                     const Emit& emit) const {
     std::vector<std::uint8_t> shaped;
     if (tail_ != nullptr) {
         MutablePacket first;

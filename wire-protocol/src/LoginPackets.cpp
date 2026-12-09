@@ -47,6 +47,44 @@ std::optional<KeyPacket> KeyPacket::read(io::ByteBuffer& buffer) {
     return buffer.failed() ? std::nullopt : std::optional{std::move(packet)};
 }
 
+void ExchangeKeyPacket::write(io::ByteBuffer& buffer) const {
+    buffer.writeLong(salt);
+    writeString(buffer, serverId);
+    writeByteArray(buffer, publicKey);
+    writeBoolean(buffer, shouldAuthenticate);
+}
+
+std::optional<ExchangeKeyPacket> ExchangeKeyPacket::read(io::ByteBuffer& buffer) {
+    ExchangeKeyPacket packet;
+    packet.salt = buffer.readLong();
+    packet.serverId = readString(buffer, kMaxServerIdLength);
+    packet.publicKey = readByteArray(buffer);
+    packet.shouldAuthenticate = readBoolean(buffer);
+    return buffer.failed() ? std::nullopt : std::optional{std::move(packet)};
+}
+
+void ExchangeReplyPacket::write(io::ByteBuffer& buffer) const {
+    writeByteArray(buffer, publicKey);
+    buffer.writeBytes(signature);
+}
+
+std::optional<ExchangeReplyPacket> ExchangeReplyPacket::read(io::ByteBuffer& buffer) {
+    ExchangeReplyPacket packet;
+    packet.publicKey = readByteArray(buffer);
+    for (std::uint8_t& byte : packet.signature) {
+        byte = buffer.readByte();
+    }
+    return buffer.failed() ? std::nullopt : std::optional{std::move(packet)};
+}
+
+void ApplyOptionsPacket::write(io::ByteBuffer& buffer) const { buffer.writeByte(options); }
+
+std::optional<ApplyOptionsPacket> ApplyOptionsPacket::read(io::ByteBuffer& buffer) {
+    ApplyOptionsPacket packet;
+    packet.options = buffer.readByte();
+    return buffer.failed() ? std::nullopt : std::optional{packet};
+}
+
 void LoginCompressionPacket::write(io::ByteBuffer& buffer) const { varInt::write(buffer, threshold); }
 
 std::optional<LoginCompressionPacket> LoginCompressionPacket::read(io::ByteBuffer& buffer) {
@@ -68,6 +106,7 @@ void LoginFinishedPacket::write(io::ByteBuffer& buffer) const {
         }
     }
     writeUuid(buffer, sessionId);
+    buffer.writeByte(options);
 }
 
 std::optional<LoginFinishedPacket> LoginFinishedPacket::read(io::ByteBuffer& buffer) {
@@ -88,6 +127,7 @@ std::optional<LoginFinishedPacket> LoginFinishedPacket::read(io::ByteBuffer& buf
     }
 
     packet.sessionId = readUuid(buffer);
+    packet.options = buffer.readByte();
     return buffer.failed() ? std::nullopt : std::optional{std::move(packet)};
 }
 

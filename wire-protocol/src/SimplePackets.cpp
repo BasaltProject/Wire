@@ -89,19 +89,16 @@ void ExplodePacket::write(io::ByteBuffer& buffer) const {
     buffer.writeFloat(radius);
     // parity: a plain int here, not a varint, because the codec is ByteBufCodecs.INT.
     buffer.writeInt(blockCount);
-
-    writeBoolean(buffer, knockbackX.has_value());
-    if (knockbackX) {
-        buffer.writeDouble(*knockbackX);
-        buffer.writeDouble(knockbackY);
-        buffer.writeDouble(knockbackZ);
+    writeBoolean(buffer, particleId.has_value());
+    if (particleId) {
+        varInt::write(buffer, *particleId);
     }
-
-    varInt::write(buffer, particleId);
-    varInt::write(buffer, 0);
-    writeString(buffer, sound);
-    writeBoolean(buffer, false);
-
+    writeBoolean(buffer, sound.has_value());
+    if (sound) {
+        varInt::write(buffer, 0);
+        writeString(buffer, *sound);
+        writeBoolean(buffer, false);
+    }
     varInt::write(buffer, static_cast<std::int32_t>(blockParticles.size()));
     for (const ExplosionParticle& particle : blockParticles) {
         varInt::write(buffer, particle.particleId);
@@ -109,7 +106,6 @@ void ExplodePacket::write(io::ByteBuffer& buffer) const {
         buffer.writeFloat(particle.speed);
         varInt::write(buffer, particle.weight);
     }
-    writeBoolean(buffer, playSound);
 }
 
 std::optional<ExplodePacket> ExplodePacket::read(io::ByteBuffer& buffer) {
@@ -119,25 +115,20 @@ std::optional<ExplodePacket> ExplodePacket::read(io::ByteBuffer& buffer) {
     packet.z = buffer.readDouble();
     packet.radius = buffer.readFloat();
     packet.blockCount = buffer.readInt();
-
     if (readBoolean(buffer)) {
-        packet.knockbackX = buffer.readDouble();
-        packet.knockbackY = buffer.readDouble();
-        packet.knockbackZ = buffer.readDouble();
+        packet.particleId = varInt::read(buffer);
     }
-
-    packet.particleId = varInt::read(buffer);
-    static_cast<void>(varInt::read(buffer));
-    packet.sound = readString(buffer);
-    static_cast<void>(readBoolean(buffer));
-
+    if (readBoolean(buffer)) {
+        static_cast<void>(varInt::read(buffer));
+        packet.sound = readString(buffer);
+        static_cast<void>(readBoolean(buffer));
+    }
     const std::int32_t count = readCollectionSize(buffer, 10);
     packet.blockParticles.reserve(static_cast<std::size_t>(count));
     for (std::int32_t i = 0; i < count && !buffer.failed(); ++i) {
         packet.blockParticles.push_back(
             ExplosionParticle{varInt::read(buffer), buffer.readFloat(), buffer.readFloat(), varInt::read(buffer)});
     }
-    packet.playSound = buffer.readableBytes() == 0 || readBoolean(buffer);
     return buffer.failed() ? std::nullopt : std::optional{std::move(packet)};
 }
 

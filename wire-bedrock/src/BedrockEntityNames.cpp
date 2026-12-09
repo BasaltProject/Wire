@@ -6,7 +6,13 @@
 
 namespace basalt::wire::bedrock {
 
-std::string_view bedrockEntityName(const std::string_view javaType) {
+std::string_view bedrockEntityName(const std::string_view javaType, const int protocol) {
+    if (javaType == "minecraft:frostbite" && protocol < 2225) {
+        return "minecraft:zombie";
+    }
+    if (javaType == "minecraft:ice_ball" && protocol < 2259) {
+        return "minecraft:snowball";
+    }
     static constexpr std::array<std::pair<std::string_view, std::string_view>, 14> kRenamed{{
         {"minecraft:breeze_wind_charge", "minecraft:breeze_wind_charge_projectile"},
         {"minecraft:end_crystal", "minecraft:ender_crystal"},

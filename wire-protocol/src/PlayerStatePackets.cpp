@@ -37,11 +37,9 @@ GlobalPos GlobalPos::read(io::ByteBuffer& buffer) {
 void SpawnInfo::write(io::ByteBuffer& buffer) const {
     varInt::write(buffer, dimension);
     writeString(buffer, dimensionName);
-    buffer.writeLong(hashedSeed);
     varInt::write(buffer, static_cast<std::int32_t>(gamemode));
     // parity: GameType.OPTIONAL_STREAM_CODEC.
     varInt::write(buffer, previousGamemode >= 0 && previousGamemode <= 3 ? previousGamemode + 1 : 0);
-    writeBoolean(buffer, isDebug);
     writeBoolean(buffer, isFlat);
     writeBoolean(buffer, death.has_value());
     if (death) {
@@ -55,14 +53,12 @@ std::optional<SpawnInfo> SpawnInfo::read(io::ByteBuffer& buffer) {
     SpawnInfo info;
     info.dimension = varInt::read(buffer);
     info.dimensionName = readString(buffer);
-    info.hashedSeed = buffer.readLong();
     const std::optional<Gamemode> gamemode = fromOrdinal<Gamemode>(varInt::read(buffer), 4);
     if (!gamemode) {
         return std::nullopt;
     }
     info.gamemode = *gamemode;
     info.previousGamemode = varInt::read(buffer) - 1;
-    info.isDebug = readBoolean(buffer);
     info.isFlat = readBoolean(buffer);
     if (readBoolean(buffer)) {
         info.death = GlobalPos::read(buffer);

@@ -4,6 +4,7 @@
 #include <basalt/wire/multiversion/java/BlockEntityTypes.hpp>
 #include <basalt/wire/multiversion/java/ClickItems.hpp>
 #include <basalt/wire/multiversion/java/ContentRewriter.hpp>
+#include <basalt/wire/multiversion/java/Explode777.hpp>
 #include <basalt/wire/multiversion/java/LegacyItemTags.hpp>
 #include <basalt/wire/multiversion/java/LegacyStacks.hpp>
 #include <basalt/wire/multiversion/java/MapLayouts.hpp>
@@ -44,8 +45,8 @@ constexpr std::uint8_t kImmediateRespawn = 11;
 constexpr std::uint8_t kLimitedCrafting = 12;
 constexpr std::uint8_t kLevelChunksLoadStart = 13;
 
-constexpr std::int32_t kSetCursorItem = 98;
-constexpr std::int32_t kSetPlayerInventory = 110;
+constexpr std::int32_t kSetCursorItem = 99;
+constexpr std::int32_t kSetPlayerInventory = 111;
 
 using protocol::ProtocolState;
 namespace play = protocol::play;
@@ -122,7 +123,7 @@ bool ContentRewriter::rewriteClientbound(ProtocolState state, MutablePacket& pac
     if (state != ProtocolState::Play) {
         return true;
     }
-    if (packet.nativeId() == play::CommandsPacket::kId) {
+    if (packet.nativeId() == play::CommandsPacket::kId && farEnd_ < protocolVersions::kV26_3) {
         return rewriteCommands(packet);
     }
     switch (packet.nativeId()) {
@@ -131,7 +132,8 @@ bool ContentRewriter::rewriteClientbound(ProtocolState state, MutablePacket& pac
         if (!chunk.has_value()) {
             return true;
         }
-        const BlockEntityStates::Chunk states{chunk->chunkData, countsFluids_};
+        const BlockEntityStates::Chunk states{chunk->chunkData, countsFluids_,
+                                              biomes_ == ChunkRewriter::Biomes::BlocksToCells};
         std::erase_if(chunk->blockEntities, [&](play::ChunkBlockEntityInfo& blockEntity) {
             const std::optional<std::int32_t> state = olderBlockEntities::readsState(blockEntity.typeId, farEnd_)
                                                           ? states.at(blockEntity.packedXZ, blockEntity.y)
@@ -147,6 +149,20 @@ bool ContentRewriter::rewriteClientbound(ProtocolState state, MutablePacket& pac
         });
         chunk->chunkData = chunks_.rewrite(chunk->chunkData);
         encode(packet, [&](io::ByteBuffer& out) { chunk->write(out); });
+        break;
+    }
+    case play::ChunksBiomesPacket::kId: {
+        if (biomes_ == ChunkRewriter::Biomes::Cells) {
+            break;
+        }
+        auto biomes = decode(packet, [](io::ByteBuffer& in) { return play::ChunksBiomesPacket::read(in); });
+        if (!biomes.has_value()) {
+            return true;
+        }
+        for (play::ChunkBiomeData& one : biomes->chunks) {
+            one.biomes = chunks_.rewriteBiomes(one.biomes);
+        }
+        encode(packet, [&](io::ByteBuffer& out) { biomes->write(out); });
         break;
     }
     case play::BlockEntityDataPacket::kId: {
@@ -241,7 +257,7 @@ bool ContentRewriter::rewriteClientbound(ProtocolState state, MutablePacket& pac
         break;
     }
     case play::ExplodePacket::kId: {
-        auto explode = decode(packet, [](io::ByteBuffer& in) { return play::ExplodePacket::read(in); });
+        auto explode = decode(packet, [](io::ByteBuffer& in) { return Explode777::read(in); });
         if (!explode.has_value()) {
             return true;
         }
@@ -523,10 +539,6 @@ void ContentRewriter::rewriteEntityData(MutablePacket& packet) const {
 }
 
 bool ContentRewriter::rewriteCommands(MutablePacket& packet) const {
-    const bool older = farEnd_ != protocolVersions::kNative;
-    if (tables_->missingRegistries().empty() && !older) {
-        return true;
-    }
     auto commands = decode(packet, [](io::ByteBuffer& in) { return play::CommandsPacket::read(in); });
     if (!commands.has_value()) {
         return true;
@@ -534,25 +546,8 @@ bool ContentRewriter::rewriteCommands(MutablePacket& packet) const {
     const auto missing = [this](const std::string& registry) {
         return tables_->missingRegistries().contains(registry);
     };
-    if (older) {
-        packet.body = olderCommands::write(*commands, farEnd_, missing);
-        packet.becomes(olderCommands::kTranslatedCommands);
-        return true;
-    }
-    bool changed = false;
-    for (play::CommandNodeData& node : commands->nodes) {
-        const auto* registry =
-            node.parser.has_value() ? node.parser->as<play::ArgumentParser::RegistryProperties>() : nullptr;
-        if (registry != nullptr && missing(registry->registry)) {
-            changed = true;
-            node.parser = play::ArgumentParser{
-                play::argumentType::kBrigadierString,
-                play::ArgumentParser::StringProperties{play::ArgumentParser::StringKind::SingleWord}};
-        }
-    }
-    if (changed) {
-        encode(packet, [&](io::ByteBuffer& out) { commands->write(out); });
-    }
+    packet.body = olderCommands::write(*commands, farEnd_, missing);
+    packet.becomes(olderCommands::kTranslatedCommands);
     return true;
 }
 
@@ -706,7 +701,10 @@ std::optional<play::WireItemStack> ContentRewriter::stack(const std::optional<pl
         if (moved == IdMap::kNone) {
             continue;
         }
-        const auto converted = olderComponents::template26_2(component, *tables_, farEnd_);
+        auto converted = olderComponents::template26_2(component, *tables_, farEnd_);
+        if (converted.has_value() && reshape_) {
+            converted = reshape_(*converted, component.id());
+        }
         if (!converted.has_value()) {
             continue;
         }
@@ -722,6 +720,9 @@ std::optional<play::WireItemStack> ContentRewriter::stack(const std::optional<pl
         components.emplace_back(stackComponents1_21_4::hideTooltipId(farEnd_), play::ItemComponent::Raw{});
     }
     item.components = std::move(components);
+    if (reshape_) {
+        stackComponents1_21_4::nestedStacks(item, farEnd_, [this](const auto& held) { return stack(held); });
+    }
     std::vector<std::int32_t> removed;
     removed.reserve(item.removedComponents.size());
     for (const std::int32_t component : item.removedComponents) {

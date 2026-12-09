@@ -81,7 +81,7 @@ std::string_view bedrockSoundEventName(std::string_view javaSound) {
         std::string_view name;
     };
 
-    static constexpr std::array<Named, 45> kNames{{
+    static constexpr std::array<Named, 46> kNames{{
         {"ambient.underwater.loop.additions", "ambient.in.water"},
         {"ambient.underwater.loop.additions.rare", "ambient.in.water"},
         {"ambient.underwater.loop.additions.ultra_rare", "ambient.in.water"},
@@ -109,6 +109,7 @@ std::string_view bedrockSoundEventName(std::string_view javaSound) {
         {"entity.parrot.imitate.elder_guardian", "imitate.elder_guardian"},
         {"entity.parrot.imitate.ender_dragon", "imitate.ender_dragon"},
         {"entity.parrot.imitate.evoker", "imitate.evocation_illager"},
+        {"entity.parrot.imitate.frostbite", "imitate.frostbite"},
         {"entity.parrot.imitate.ghast", "imitate.ghast"},
         {"entity.parrot.imitate.husk", "imitate.husk"},
         {"entity.parrot.imitate.magma_cube", "imitate.magma_cube"},

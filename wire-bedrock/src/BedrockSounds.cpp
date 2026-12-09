@@ -4,7 +4,7 @@
 
 namespace basalt::wire::bedrock {
 
-std::string_view bedrockSoundName(std::string_view javaSound) {
+std::string_view bedrockSoundName(std::string_view javaSound, const int protocol) {
     if (javaSound.starts_with("minecraft:")) {
         javaSound.remove_prefix(std::string_view{"minecraft:"}.size());
     }
@@ -13,7 +13,7 @@ std::string_view bedrockSoundName(std::string_view javaSound) {
     if (found == names.end() || found->java != javaSound) {
         return {};
     }
-    return found->bedrock;
+    return protocol >= 2259 ? found->bedrock : found->older;
 }
 
 } // namespace basalt::wire::bedrock

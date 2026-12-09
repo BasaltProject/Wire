@@ -15,7 +15,7 @@
 namespace basalt::wire::protocol::play {
 
 struct SetEquipmentPacket {
-    static constexpr std::int32_t kId = 0x68;
+    static constexpr std::int32_t kId = 0x69;
 
     enum class SlotType : std::uint8_t {
         MainHand,
@@ -45,7 +45,7 @@ struct SetEquipmentPacket {
 };
 
 struct TakeItemEntityPacket {
-    static constexpr std::int32_t kId = 0x7f;
+    static constexpr std::int32_t kId = 0x80;
 
     std::int32_t collectedEntityId = 0;
     std::int32_t collectorEntityId = 0;
@@ -58,7 +58,7 @@ struct TakeItemEntityPacket {
 };
 
 struct LevelEventPacket {
-    static constexpr std::int32_t kId = 0x2f;
+    static constexpr std::int32_t kId = 0x30;
     /// parity: LevelEvent.PARTICLES_DESTROY_BLOCK.
     static constexpr std::int32_t kParticlesDestroyBlock = 2001;
 
@@ -74,7 +74,7 @@ struct LevelEventPacket {
 };
 
 struct BlockDestructionPacket {
-    static constexpr std::int32_t kId = 0x05;
+    static constexpr std::int32_t kId = 0x06;
     /// parity: ServerPlayerGameMode's own range, and 10 as the "no cracks" value it sends.
     static constexpr std::uint8_t kStages = 10;
     static constexpr std::uint8_t kNone = 10;
@@ -90,7 +90,7 @@ struct BlockDestructionPacket {
 };
 
 struct RotateHeadPacket {
-    static constexpr std::int32_t kId = 0x55;
+    static constexpr std::int32_t kId = 0x56;
 
     std::int32_t entityId = 0;
     float headYaw = 0.0F;
@@ -102,7 +102,7 @@ struct RotateHeadPacket {
 };
 
 struct AnimatePacket {
-    static constexpr std::int32_t kId = 0x02;
+    static constexpr std::int32_t kId = 0x03;
     static constexpr std::uint8_t kWakeUp = 0;
     static constexpr std::uint8_t kCriticalHit = 1;
     static constexpr std::uint8_t kMagicCriticalHit = 2;
@@ -131,7 +131,7 @@ struct SwingAnimation {
 };
 
 struct SwingAnimationPacket {
-    static constexpr std::int32_t kId = 0x7b;
+    static constexpr std::int32_t kId = 0x7c;
 
     std::int32_t entityId = 0;
     std::int32_t hand = 0;
@@ -144,7 +144,7 @@ struct SwingAnimationPacket {
 };
 
 struct SetEntityLinkPacket {
-    static constexpr std::int32_t kId = 0x66;
+    static constexpr std::int32_t kId = 0x67;
     /// What vanilla writes to say "nothing", which is how a dismount is expressed.
     static constexpr std::int32_t kNoVehicle = -1;
 
@@ -159,7 +159,7 @@ struct SetEntityLinkPacket {
 
 /// The type goes first, with its own options.
 struct LevelParticlesPacket {
-    static constexpr std::int32_t kId = 0x30;
+    static constexpr std::int32_t kId = 0x31;
 
     /// parity: `ClientboundLevelParticlesPacket.RandomizationType`.
     enum class Randomization : std::uint8_t { Default, Alternative, AlternativeWithSpeed };
@@ -194,7 +194,7 @@ struct LevelParticlesPacket {
 
 /// parity: ClientboundEntityEventPacket.
 struct EntityEventPacket {
-    static constexpr std::int32_t kId = 0x22;
+    static constexpr std::int32_t kId = 0x23;
     static constexpr std::int8_t kPermissionLevelBase = 24;
     /// parity: EntityEvent.DEATH.
     static constexpr std::int8_t kLivingDeath = 3;
@@ -211,7 +211,7 @@ struct EntityEventPacket {
 };
 
 struct TrackedWaypointPacket {
-    static constexpr std::int32_t kId = 0x8d;
+    static constexpr std::int32_t kId = 0x8e;
     /// parity: TrackedWaypoint.Type.
     static constexpr std::int32_t kWaypointTypeVec3i = 1;
 
@@ -237,7 +237,7 @@ struct TrackedWaypointPacket {
 };
 
 struct UpdateAttributesPacket {
-    static constexpr std::int32_t kId = 0x86;
+    static constexpr std::int32_t kId = 0x87;
 
     /// parity: AttributeModifier.Operation.
     enum class Operation : std::uint8_t {
@@ -272,7 +272,7 @@ struct UpdateAttributesPacket {
 };
 
 struct DamageEventPacket {
-    static constexpr std::int32_t kId = 0x19;
+    static constexpr std::int32_t kId = 0x1a;
 
     std::int32_t entityId = 0;
     std::int32_t damageType = 0;
@@ -290,7 +290,7 @@ struct DamageEventPacket {
 
 /// parity: the effect id travels bare, because MobEffect.STREAM_CODEC is holderRegistry and not.
 struct UpdateMobEffectPacket {
-    static constexpr std::int32_t kId = 0x87;
+    static constexpr std::int32_t kId = 0x88;
 
     std::int32_t entityId = 0;
     std::int32_t effect = 0;
@@ -308,7 +308,7 @@ struct UpdateMobEffectPacket {
 };
 
 struct RemoveMobEffectPacket {
-    static constexpr std::int32_t kId = 0x4f;
+    static constexpr std::int32_t kId = 0x50;
 
     std::int32_t entityId = 0;
     std::int32_t effect = 0;
@@ -319,9 +319,24 @@ struct RemoveMobEffectPacket {
     friend bool operator==(const RemoveMobEffectPacket&, const RemoveMobEffectPacket&) = default;
 };
 
+/// parity: ClientboundAddEntityMotionPacket, an impulse added to the entity's velocity.
+struct AddEntityMotionPacket {
+    static constexpr std::int32_t kId = 0x02;
+
+    std::int32_t entityId = 0;
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+
+    void write(io::ByteBuffer& buffer) const;
+    [[nodiscard]] static std::optional<AddEntityMotionPacket> read(io::ByteBuffer& buffer);
+
+    friend bool operator==(const AddEntityMotionPacket&, const AddEntityMotionPacket&) = default;
+};
+
 /// parity: `PositionPath`.
 struct EntityPositionSyncPacket {
-    static constexpr std::int32_t kId = 0x23;
+    static constexpr std::int32_t kId = 0x24;
 
     std::int32_t entityId = 0;
     double x = 0.0;
@@ -329,6 +344,7 @@ struct EntityPositionSyncPacket {
     double z = 0.0;
     float yaw = 0.0F;
     float pitch = 0.0F;
+    float headYaw = 0.0F;
     bool onGround = false;
 
     void write(io::ByteBuffer& buffer) const;
@@ -368,7 +384,7 @@ struct AttackPacket {
 };
 
 struct SetEntityMotionPacket {
-    static constexpr std::int32_t kId = 0x67;
+    static constexpr std::int32_t kId = 0x68;
 
     std::int32_t entityId = 0;
     double velocityX = 0.0;
@@ -383,7 +399,7 @@ struct SetEntityMotionPacket {
 
 /// parity: ServerPlayer.indicateDamage.
 struct HurtAnimationPacket {
-    static constexpr std::int32_t kId = 0x2b;
+    static constexpr std::int32_t kId = 0x2c;
 
     std::int32_t entityId = 0;
     float yaw = 0.0F;
@@ -395,7 +411,7 @@ struct HurtAnimationPacket {
 };
 
 struct SetPassengersPacket {
-    static constexpr std::int32_t kId = 0x6d;
+    static constexpr std::int32_t kId = 0x6e;
 
     std::int32_t vehicleId = 0;
     std::vector<std::int32_t> passengerIds;

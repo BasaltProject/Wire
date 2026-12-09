@@ -1,5 +1,6 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <basalt/wire/auth/Cfb8Cipher.hpp>
+#include <basalt/wire/auth/KeyExchange.hpp>
 #include <basalt/wire/auth/MojangSessionService.hpp>
 #include <basalt/wire/auth/SessionKeyPair.hpp>
 #include <basalt/wire/auth/SignatureValidator.hpp>
@@ -175,4 +176,23 @@ TEST_CASE("an RSA public key checks PKCS#1 v1.5 signatures in both digests") {
     CHECK(signedPayload[15] == 2);
     CHECK(signedPayload[23] == 3);
     CHECK(signedPayload[24] == 9);
+}
+
+TEST_CASE("both ends of a 26.4 key exchange agree on keys, signature and session hash") {
+    using basalt::wire::auth::KeyExchange;
+    const auto server = KeyExchange::generate();
+    const auto client = KeyExchange::generate();
+    REQUIRE(server.has_value());
+    REQUIRE(client.has_value());
+    const basalt::wire::auth::ExchangeContext context{.protocol = 778, .salt = 42, .clientName = "Steve"};
+    const auto atServer = server->asServer(client->publicKeyDer(), context);
+    const auto atClient = client->asClient(server->publicKeyDer(), context);
+    REQUIRE(atServer.has_value());
+    REQUIRE(atClient.has_value());
+    CHECK(atServer->signature == atClient->signature);
+    CHECK(atServer->sessionHash == atClient->sessionHash);
+    CHECK(atServer->sessionHash.size() == 40);
+    CHECK(atServer->serverToClient.key == atClient->serverToClient.key);
+    CHECK(atServer->clientToServer.iv == atClient->clientToServer.iv);
+    CHECK(atServer->serverToClient.key != atServer->clientToServer.key);
 }

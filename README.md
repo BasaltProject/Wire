@@ -14,8 +14,8 @@
 </p>
 
 <p align="center">
-  <img alt="Java Edition" src="https://img.shields.io/badge/Java_Edition-26.3-62B47A?logo=minecraft&logoColor=white">
-  <img alt="Bedrock Edition" src="https://img.shields.io/badge/Bedrock_Edition-26.60-62B47A?logo=minecraft&logoColor=white">
+  <img alt="Java Edition" src="https://img.shields.io/badge/Java_Edition-26.4-62B47A?logo=minecraft&logoColor=white">
+  <img alt="Bedrock Edition" src="https://img.shields.io/badge/Bedrock_Edition-26.70-62B47A?logo=minecraft&logoColor=white">
   <img alt="C++" src="https://img.shields.io/badge/language-C%2B%2B-00599C?logo=cplusplus&logoColor=white">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS_%7C_Linux_%7C_Windows-00599C">
   <img alt="License" src="https://img.shields.io/badge/license-GPL--3.0-green">

@@ -7,12 +7,14 @@
 #include <basalt/wire/multiversion/ProtocolGate.hpp>
 #include <basalt/wire/multiversion/ProtocolVersions.hpp>
 #include <basalt/wire/multiversion/java/EntityDataRewriter.hpp>
+#include <basalt/wire/multiversion/java/Explode777.hpp>
 #include <basalt/wire/multiversion/java/JavaTranslators.hpp>
 #include <basalt/wire/multiversion/java/LoginFields.hpp>
 #include <basalt/wire/multiversion/java/LongMaskLight.hpp>
 #include <basalt/wire/multiversion/java/NamedNbt.hpp>
 #include <basalt/wire/multiversion/java/Stack769.hpp>
 #include <basalt/wire/multiversion/java/Tables775.hpp>
+#include <basalt/wire/multiversion/java/Tables777.hpp>
 #include <basalt/wire/nbt/NbtTag.hpp>
 #include <basalt/wire/protocol/ProtocolBuffer.hpp>
 #include <basalt/wire/protocol/configuration/ConfigurationPackets.hpp>
@@ -23,7 +25,9 @@
 #include <basalt/wire/protocol/play/InventoryPackets.hpp>
 #include <basalt/wire/protocol/play/MapPackets.hpp>
 #include <basalt/wire/protocol/play/PalettedContainer.hpp>
+#include <basalt/wire/protocol/play/PlayPackets.hpp>
 #include <basalt/wire/protocol/play/PlayerStatePackets.hpp>
+#include <basalt/wire/protocol/play/SimplePackets.hpp>
 #include <basalt/wire/protocol/play/WorldPackets.hpp>
 
 #include <doctest.h>
@@ -129,12 +133,13 @@ TEST_CASE("a table read upward undoes what it did downward") {
     CHECK(packets.inverted().unmap(2) == 3);
 }
 
-TEST_CASE("a move packet goes down to 26.2 and comes back up to 26.3 as it was") {
+TEST_CASE("a move packet goes down to 26.2 and comes back up as it was") {
     namespace java = basalt::wire::multiversion::java;
     using basalt::wire::protocol::ProtocolState;
     basalt::wire::io::ByteBuffer native;
     basalt::wire::protocol::varInt::write(native, 7);
     basalt::wire::protocol::varInt::write(native, 1 | (1 << 1));
+    native.writeByte(0);
     basalt::wire::protocol::varInt::write(native, 3);
     native.writeShort(100);
     native.writeShort(-50);
@@ -147,7 +152,7 @@ TEST_CASE("a move packet goes down to 26.2 and comes back up to 26.3 as it was")
     REQUIRE(up);
     std::int32_t olderId = -1;
     std::vector<std::uint8_t> older;
-    down->chain().clientbound(ProtocolState::Play, 54, original,
+    down->chain().clientbound(ProtocolState::Play, 55, original,
                               [&](std::int32_t id, std::span<const std::uint8_t> body) {
                                   olderId = id;
                                   older.assign(body.begin(), body.end());
@@ -162,7 +167,7 @@ TEST_CASE("a move packet goes down to 26.2 and comes back up to 26.3 as it was")
                                 backId = id;
                                 back.assign(body.begin(), body.end());
                             });
-    CHECK(backId == 54);
+    CHECK(backId == 55);
     CHECK(back == original);
 }
 
@@ -180,7 +185,7 @@ TEST_CASE("the chunk rewriter renumbers block states and leaves biomes alone") {
     section.writeShort(64);
     section.writeShort(0);
     paletted::write(section, blocks, paletted::kBlockMinIndirectBits, paletted::kBlockMaxIndirectBits, 15);
-    paletted::write(section, biomes, paletted::kBiomeMinIndirectBits, paletted::kBiomeMaxIndirectBits, 6);
+    paletted::write(section, biomes, paletted::kBiomeMinIndirectBits, paletted::kNoiseBiomeMaxIndirectBits, 6);
 
     const IdMap states{"100:1:-10|"};
     ChunkRewriter::Options options;
@@ -201,7 +206,7 @@ TEST_CASE("the chunk rewriter renumbers block states and leaves biomes alone") {
     CHECK(readBlocks[100] == 0);
 
     // The biomes come back byte for byte: both sides already agree on their numbering.
-    const std::vector<std::int32_t> readBiomes = paletted::read(read, 64, paletted::kBiomeMaxIndirectBits);
+    const std::vector<std::int32_t> readBiomes = paletted::read(read, 64, paletted::kNoiseBiomeMaxIndirectBits);
     CHECK(readBiomes == biomes);
     CHECK(read.readableBytes() == 0);
 }
@@ -311,7 +316,9 @@ TEST_CASE("a chain for 26.2 gives back the shapes 26.3 changed") {
                               sentId = id;
                               sent.assign(bytes.begin(), bytes.end());
                           });
-        CHECK(sentId == play::AnimatePacket::kId);
+        CHECK(sentId == java::javaTranslators::packetIdAt(protocolVersions::kV26_2,
+                                                          basalt::wire::protocol::ProtocolState::Play, true,
+                                                          play::AnimatePacket::kId));
         CHECK(sent == std::vector<std::uint8_t>{7, 3});
     }
 
@@ -605,7 +612,8 @@ TEST_CASE("sound and block event packets translate across older versions") {
         const std::unique_ptr<java::JavaChain> built = java::javaTranslators::chainFor(protocolVersions::kV26_1);
         REQUIRE(built != nullptr);
 
-        play::BlockEventPacket event{.pos = {1, 64, 2}, .b0 = 1, .b1 = 1, .blockId = 1000};
+        play::BlockEventPacket event{
+            .pos = {1, 64, 2}, .b0 = 1, .b1 = 1, .blockId = java::tables777().block.unmap(1000)};
         ByteBuffer body;
         event.write(body);
 
@@ -763,4 +771,70 @@ TEST_CASE("below 1.20.2 an NBT root carries an empty name") {
     const std::vector<std::uint8_t> unnamed = through(protocolVersions::kV1_20_2);
     REQUIRE(unnamed.size() == named.size() - 2);
     CHECK(unnamed[9] == 0x0A);
+}
+
+TEST_CASE("an explosion goes down to 26.3 and its knockback comes back up as added motion") {
+    namespace java = basalt::wire::multiversion::java;
+    namespace play = basalt::wire::protocol::play;
+    using basalt::wire::protocol::ProtocolState;
+
+    const play::ExplodePacket explosion{.x = 1.0, .y = 2.0, .z = 3.0, .radius = 4.0F, .blockCount = 5};
+    basalt::wire::io::ByteBuffer body;
+    explosion.write(body);
+
+    const auto down = java::javaTranslators::chainFor(protocolVersions::kV26_3);
+    REQUIRE(down);
+    std::vector<std::uint8_t> older;
+    std::int32_t olderId = -1;
+    down->chain().clientbound(ProtocolState::Play, play::ExplodePacket::kId, body.toVector(),
+                              [&](std::int32_t id, std::span<const std::uint8_t> bytes) {
+                                  olderId = id;
+                                  older.assign(bytes.begin(), bytes.end());
+                              });
+    CHECK(olderId == play::ExplodePacket::kId - 1);
+    basalt::wire::io::ByteBuffer read = basalt::wire::io::ByteBuffer::wrap(older);
+    const auto translated = java::Explode777::read(read);
+    REQUIRE(translated);
+    CHECK_FALSE(translated->playSound);
+    CHECK(read.readableBytes() == 0);
+
+    java::Explode777 pushed = *translated;
+    pushed.knockbackX = 1.0;
+    basalt::wire::io::ByteBuffer legacy;
+    pushed.write(legacy);
+    const auto up = java::javaTranslators::upChainFor(protocolVersions::kV26_3);
+    REQUIRE(up);
+    basalt::wire::io::ByteBuffer join;
+    join.writeInt(7);
+    std::vector<std::int32_t> ids;
+    const auto record = [&](std::int32_t id, std::span<const std::uint8_t>) { ids.push_back(id); };
+    up->chain().clientbound(ProtocolState::Play, play::LoginPlayPacket::kId - 1, join.toVector(), record);
+    ids.clear();
+    up->chain().clientbound(ProtocolState::Play, olderId, legacy.toVector(), record);
+    CHECK(ids == std::vector<std::int32_t>{play::ExplodePacket::kId, play::AddEntityMotionPacket::kId});
+}
+
+TEST_CASE("a 26.3 client gets the zombie villager's fields without the frostbite one 26.4 put before them") {
+    namespace play = basalt::wire::protocol::play;
+    using Entry = play::SetEntityDataPacket::Entry;
+
+    const std::unique_ptr<java::JavaChain> built = java::javaTranslators::chainFor(protocolVersions::kV26_3);
+    REQUIRE(built != nullptr);
+    const ProtocolChain& chain = built->chain();
+
+    basalt::wire::io::ByteBuffer spawn;
+    play::SpawnEntityPacket{.entityId = 9, .entityType = 159}.write(spawn);
+    static_cast<void>(clientbound(chain, play::SpawnEntityPacket::kId, spawn.toVector()));
+
+    basalt::wire::io::ByteBuffer data;
+    play::SetEntityDataPacket{.entityId = 9,
+                              .entries = {Entry{19, play::SetEntityDataPacket::BoolValue{true}},
+                                          Entry{22, play::SetEntityDataPacket::BoolValue{true}}}}
+        .write(data);
+    const std::vector<std::uint8_t> sent = clientbound(chain, play::SetEntityDataPacket::kId, data.toVector());
+    basalt::wire::io::ByteBuffer input = basalt::wire::io::ByteBuffer::wrap(sent);
+    const auto read = java::EntityDataRewriter::read(input);
+    REQUIRE(read.has_value());
+    REQUIRE(read->entries.size() == 1);
+    CHECK(read->entries[0].index == 21);
 }

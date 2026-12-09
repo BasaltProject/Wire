@@ -113,6 +113,9 @@ public:
                            bool stepwise = false)
         : links_(std::move(links)), content_(content), tail_(tail), stepwise_(stepwise) {}
 
+    /// The step between this build and 26.3: before everything else going down, after everything else climbing.
+    void edge(PacketContentRewriter* edge) noexcept { edge_ = edge; }
+
     [[nodiscard]] bool empty() const noexcept { return links_.empty(); }
 
     /// Runs a packet on its way to the client and hands the result to the emitter.
@@ -145,6 +148,11 @@ public:
 
 private:
     std::vector<std::reference_wrapper<ProtocolLink>> links_;
+    [[nodiscard]] static Emit nativeEmit(const Emit& emit);
+    void throughEdge(bool toClient, protocol::ProtocolState state, std::int32_t id, std::span<const std::uint8_t> body,
+                     const Emit& emit) const;
+    void serverboundLinks(protocol::ProtocolState state, std::int32_t id, std::span<const std::uint8_t> body,
+                          const Emit& emit) const;
     void clientboundAt(std::size_t first, std::size_t last, protocol::ProtocolState state, std::int32_t id,
                        std::int32_t nativeId, std::span<const std::uint8_t> body, const Emit& emit,
                        bool resumed = false, MutablePacket::Spawn spawn = MutablePacket::Spawn::kObject) const;
@@ -155,6 +163,7 @@ private:
 
     PacketContentRewriter* content_;
     PacketContentRewriter* tail_;
+    PacketContentRewriter* edge_ = nullptr;
     bool stepwise_;
 };
 
