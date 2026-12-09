@@ -462,7 +462,7 @@ protocol::play::CommandsPacket from26_3(const commands777::CommandsPacket& comma
             copy.parser = newerParser(*node.parser);
         }
         if (node.suggestionId) {
-            const auto* found = std::ranges::find(kSuggestionNames, *node.suggestionId);
+            const auto found = std::ranges::find(kSuggestionNames, *node.suggestionId);
             copy.suggestion = protocol::play::CommandSuggestionProvider{
                 found == kSuggestionNames.end() ? 0 : static_cast<std::int32_t>(found - kSuggestionNames.begin()), {}};
         }
