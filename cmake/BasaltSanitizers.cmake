@@ -3,6 +3,11 @@
 add_library(basalt_sanitizers INTERFACE)
 add_library(basalt::sanitizers ALIAS basalt_sanitizers)
 
+target_compile_definitions(basalt_sanitizers INTERFACE
+    $<$<CONFIG:Debug>:_GLIBCXX_ASSERTIONS>
+    $<$<CONFIG:Debug>:_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE>
+)
+
 if(BASALT_SANITIZE)
     string(REPLACE "," ";" _basalt_sanitizers "${BASALT_SANITIZE}")
     if("thread" IN_LIST _basalt_sanitizers AND "address" IN_LIST _basalt_sanitizers)
