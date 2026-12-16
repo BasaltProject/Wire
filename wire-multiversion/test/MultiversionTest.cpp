@@ -1,3 +1,4 @@
+#include <basalt/wire/multiversion/java/OlderCommands.hpp>
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <basalt/wire/multiversion/ChunkRewriter.hpp>
 #include <basalt/wire/multiversion/CompactBitStorage.hpp>
@@ -837,4 +838,23 @@ TEST_CASE("a 26.3 client gets the zombie villager's fields without the frostbite
     REQUIRE(read.has_value());
     REQUIRE(read->entries.size() == 1);
     CHECK(read->entries[0].index == 21);
+}
+
+TEST_CASE("26.3 gets the key parsers for the registries its client does not hold") {
+    namespace play = basalt::wire::protocol::play;
+    namespace older = basalt::wire::multiversion::java::commands777::argumentType;
+    namespace commands = basalt::wire::multiversion::java::olderCommands;
+    const auto roundTrip = [](std::int32_t parser, const char* registry, std::int32_t expected) {
+        play::CommandsPacket native;
+        native.nodes.resize(1);
+        native.nodes[0].kind = play::CommandNodeData::Kind::Argument;
+        native.nodes[0].name = "value";
+        native.nodes[0].parser.emplace(parser, play::ArgumentParser::RegistryProperties{registry});
+        const auto down = commands::from26_4(native);
+        CHECK(down.nodes[0].parser->registryId() == expected);
+        CHECK(commands::from26_3(down).nodes[0].parser == native.nodes[0].parser);
+    };
+    roundTrip(play::argumentType::kResourceOrTag, "minecraft:worldgen/structure", older::kResourceOrTagKey);
+    roundTrip(play::argumentType::kResource, "minecraft:recipe", older::kResourceKey);
+    roundTrip(play::argumentType::kResourceOrTag, "minecraft:worldgen/biome", older::kResourceOrTag);
 }

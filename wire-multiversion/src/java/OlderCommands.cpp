@@ -343,6 +343,28 @@ constexpr std::array<std::int32_t, 63> kFrom26_4 = {
     type::kBrigadierString,
 };
 
+// parity: 26.3 `ResourceKeyArgument`, which 26.4 folded into the plain parsers; its client never syncs most of these.
+constexpr std::array<std::string_view, 5> kKeyedRegistries = {"minecraft:advancement", "minecraft:recipe",
+                                                              "minecraft:trim_pattern", "minecraft:worldgen/structure",
+                                                              "minecraft:worldgen/template_pool"};
+
+std::int32_t keyedFor(std::int32_t id, const std::string& registry) {
+    if (std::ranges::find(kKeyedRegistries, registry) == kKeyedRegistries.end()) {
+        return id;
+    }
+    if (id == type::kResource) {
+        return type::kResourceKey;
+    }
+    return id == type::kResourceOrTag ? type::kResourceOrTagKey : id;
+}
+
+std::int32_t unkeyed(std::int32_t id) {
+    if (id == type::kResourceKey) {
+        return type::kResource;
+    }
+    return id == type::kResourceOrTagKey ? type::kResourceOrTag : id;
+}
+
 Parser from26_4(const protocol::play::ArgumentParser& parser) {
     namespace native = protocol::play::argumentType;
     using Native = protocol::play::ArgumentParser;
@@ -383,7 +405,7 @@ Parser from26_4(const protocol::play::ArgumentParser& parser) {
         return Parser{id, Parser::ScoreHolderProperties{holder->multiple}};
     }
     if (const auto* registry = parser.as<Native::RegistryProperties>()) {
-        return Parser{id, Parser::RegistryProperties{registry->registry}};
+        return Parser{keyedFor(id, registry->registry), Parser::RegistryProperties{registry->registry}};
     }
     return Parser{id};
 }
@@ -395,7 +417,7 @@ protocol::play::ArgumentParser newerParser(const Parser& parser) {
         constexpr std::array<std::int32_t, 3> kKinds = {native::kWord, native::kQuotedString, native::kGreedyString};
         return Native{kKinds[static_cast<std::size_t>(string->kind)]};
     }
-    const auto found = std::ranges::find(kFrom26_4, parser.registryId());
+    const auto found = std::ranges::find(kFrom26_4, unkeyed(parser.registryId()));
     if (found == kFrom26_4.end()) {
         return Native{native::kWord};
     }
