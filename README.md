@@ -71,6 +71,6 @@ Needs CMake 3.28+, Ninja and Clang.
 
 ## License
 
-[GPL-3.0](LICENSE).
+[GPL-3.0](LICENSE), except the plugin ABI in [`wire-wasm/abi/`](wire-wasm/abi/LICENSE), which is MIT.
 
 Basalt is not affiliated with Mojang Studios or Microsoft. Minecraft is a trademark of Mojang Studios.
