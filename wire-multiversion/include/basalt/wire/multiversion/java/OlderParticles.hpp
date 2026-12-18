@@ -19,4 +19,10 @@ write(const protocol::play::LevelParticlesPacket& particle, std::int32_t type, s
       const std::function<std::int32_t(std::int32_t)>& blockState,
       const std::function<void(io::ByteBuffer&, const protocol::play::ParticleOptions::Item&)>& item);
 
+/// What follows the type for 26.1 and newer, which keep the layout but number blocks and items their own way.
+[[nodiscard]] std::optional<std::vector<std::uint8_t>>
+renumbered(io::ByteBuffer& rest, protocol::play::ParticleOptionShape shape,
+           const std::function<std::int32_t(std::int32_t)>& blockState,
+           const std::function<std::optional<protocol::play::WireItemStack>(protocol::play::WireItemStack)>& stack);
+
 } // namespace basalt::wire::multiversion::java::olderParticles

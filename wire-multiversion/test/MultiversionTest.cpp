@@ -858,3 +858,22 @@ TEST_CASE("26.3 gets the key parsers for the registries its client does not hold
     roundTrip(play::argumentType::kResource, "minecraft:recipe", older::kResourceKey);
     roundTrip(play::argumentType::kResourceOrTag, "minecraft:worldgen/biome", older::kResourceOrTag);
 }
+
+TEST_CASE("a 26.2 client gets the state of a block particle in its own numbering") {
+    namespace play = basalt::wire::protocol::play;
+    constexpr std::int32_t kBlockParticle = 1;
+    constexpr std::int32_t kState = 30000;
+
+    const std::unique_ptr<java::JavaChain> built = java::javaTranslators::chainFor(protocolVersions::kV26_2);
+    REQUIRE(built != nullptr);
+    basalt::wire::io::ByteBuffer body;
+    basalt::wire::protocol::varInt::write(body, kBlockParticle);
+    basalt::wire::protocol::varInt::write(body, kState);
+    const auto sent = clientbound(built->chain(), play::LevelParticlesPacket::kId, body.toVector());
+
+    basalt::wire::io::ByteBuffer read = basalt::wire::io::ByteBuffer::wrap(sent);
+    static_cast<void>(basalt::wire::protocol::varInt::read(read));
+    const std::int32_t expected = java::javaTranslators::blockStateAs(protocolVersions::kV26_2, kState);
+    REQUIRE(expected != kState);
+    CHECK(basalt::wire::protocol::varInt::read(read) == expected);
+}

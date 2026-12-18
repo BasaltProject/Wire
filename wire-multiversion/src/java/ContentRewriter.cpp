@@ -251,9 +251,15 @@ bool ContentRewriter::rewriteClientbound(ProtocolState state, MutablePacket& pac
         if (farEnd_ < protocolVersions::kV26_1) {
             return olderParticle(packet, nativeType, mapped);
         }
+        const auto rest = olderParticles::renumbered(
+            input, nativeParticles::shapeOf(nativeType), [this](std::int32_t state) { return blockState(state); },
+            [this](play::WireItemStack item) { return stack(std::move(item)); });
+        if (!rest.has_value()) {
+            return false;
+        }
         encode(packet, [&](io::ByteBuffer& out) {
             protocol::varInt::write(out, mapped);
-            out.writeBytes(input.readable());
+            out.writeBytes(*rest);
         });
         break;
     }

@@ -142,4 +142,32 @@ write(const protocol::play::LevelParticlesPacket& particle, std::int32_t type, s
     return output.toVector();
 }
 
+std::optional<std::vector<std::uint8_t>>
+renumbered(io::ByteBuffer& rest, protocol::play::ParticleOptionShape shape,
+           const std::function<std::int32_t(std::int32_t)>& blockState,
+           const std::function<std::optional<protocol::play::WireItemStack>(protocol::play::WireItemStack)>& stack) {
+    using Options = protocol::play::ParticleOptions;
+    using Shape = protocol::play::ParticleOptionShape;
+    io::ByteBuffer out;
+    if (shape == Shape::BlockState || shape == Shape::Item) {
+        std::optional<Options> options = Options::read(rest, shape);
+        if (!options.has_value()) {
+            return std::nullopt;
+        }
+        if (const auto* state = options->as<Options::BlockState>()) {
+            options = Options{Options::BlockState{blockState(state->stateId)}};
+        } else if (const auto* item = options->as<Options::Item>()) {
+            std::optional<protocol::play::WireItemStack> moved =
+                stack({.itemId = item->itemId, .count = item->count, .components = item->components});
+            if (!moved.has_value()) {
+                return std::nullopt;
+            }
+            options = Options{Options::Item{moved->itemId, moved->count, std::move(moved->components)}};
+        }
+        options->write(out);
+    }
+    out.writeBytes(rest.readable());
+    return out.toVector();
+}
+
 } // namespace basalt::wire::multiversion::java::olderParticles
