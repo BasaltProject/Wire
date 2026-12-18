@@ -3,6 +3,7 @@
 #include <basalt/wire/multiversion/java/Commands777.hpp>
 #include <basalt/wire/multiversion/java/EntityDataRewriter.hpp>
 #include <basalt/wire/multiversion/java/Explode777.hpp>
+#include <basalt/wire/multiversion/java/GameRules.hpp>
 #include <basalt/wire/multiversion/java/Link777.hpp>
 #include <basalt/wire/multiversion/java/LoginFields.hpp>
 #include <basalt/wire/multiversion/java/NativeParticles.hpp>
@@ -481,6 +482,13 @@ bool Step26_3::serverbound(ProtocolState state, MutablePacket& packet) {
     if (state != ProtocolState::Play) {
         return true;
     }
+    if (packet.nativeId() == gameRules::kSetGameRuleId) {
+        auto body = gameRules::numbered(packet.body);
+        if (body.has_value()) {
+            packet.body = *std::move(body);
+        }
+        return body.has_value();
+    }
     if (packet.nativeId() == play::ServerboundContainerClickPacket::kId) {
         return renumberClickItems(packet.body, tables_.item, &tables_.dataComponentType);
     }
@@ -656,6 +664,13 @@ bool Step26_4::serverbound(ProtocolState state, MutablePacket& packet) {
     packet.becomes(packet.id);
     if (state != ProtocolState::Play) {
         return !(state == ProtocolState::Login && packet.id == protocol::login::kOptionsAppliedId);
+    }
+    if (packet.id == gameRules::kSetGameRuleId) {
+        auto body = gameRules::named(packet.body);
+        if (!body.has_value()) {
+            return false;
+        }
+        packet.body = *std::move(body);
     }
     // The client's ids are renumbered down to what a 26.3 server knows.
     return content_.serverbound(state, packet);

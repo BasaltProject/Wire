@@ -14,6 +14,7 @@ basalt_module(wire-multiversion
         src/java/ClickItems.cpp
         src/java/ContentRewriter.cpp
         src/java/EquipmentSlots.cpp
+        src/java/GameRules.cpp
         src/java/EntitySpawns.cpp
         src/java/OlderPaintings.cpp
         src/java/MapLayouts.cpp

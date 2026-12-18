@@ -9,6 +9,7 @@
 #include <basalt/wire/multiversion/ProtocolVersions.hpp>
 #include <basalt/wire/multiversion/java/EntityDataRewriter.hpp>
 #include <basalt/wire/multiversion/java/Explode777.hpp>
+#include <basalt/wire/multiversion/java/GameRules.hpp>
 #include <basalt/wire/multiversion/java/JavaTranslators.hpp>
 #include <basalt/wire/multiversion/java/LoginFields.hpp>
 #include <basalt/wire/multiversion/java/LongMaskLight.hpp>
@@ -876,4 +877,15 @@ TEST_CASE("a 26.2 client gets the state of a block particle in its own numbering
     const std::int32_t expected = java::javaTranslators::blockStateAs(protocolVersions::kV26_2, kState);
     REQUIRE(expected != kState);
     CHECK(basalt::wire::protocol::varInt::read(read) == expected);
+}
+
+TEST_CASE("a game rule goes from the name 26.4 sends to the number 26.4.1 reads and back") {
+    basalt::wire::io::ByteBuffer body;
+    basalt::wire::protocol::varInt::write(body, 1);
+    basalt::wire::protocol::writeString(body, "minecraft:keep_inventory");
+    basalt::wire::protocol::writeString(body, "true");
+
+    const auto numbered = java::gameRules::numbered(body.toVector());
+    REQUIRE(numbered);
+    CHECK(java::gameRules::named(*numbered) == body.toVector());
 }
