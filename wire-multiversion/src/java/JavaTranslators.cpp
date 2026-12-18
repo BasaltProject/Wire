@@ -419,7 +419,7 @@ namespace javaTranslators {
 
 std::int32_t packetIdAt(std::int32_t version, protocol::ProtocolState state, bool clientbound, std::int32_t nativeId) {
     std::int32_t id = nativeId;
-    if (version == protocolVersions::kNative) {
+    if (protocolVersions::isNativeShape(version)) {
         return id;
     }
     for (const LinkEntry& entry : kLinks) {
@@ -466,8 +466,8 @@ std::unique_ptr<JavaChain> upChainFor(std::int32_t backendProtocol, std::int32_t
 
 const std::set<std::int32_t>& supported() {
     static const std::set<std::int32_t> versions = [] {
-        std::set<std::int32_t> reachable{protocolVersions::kNative};
-        std::int32_t expected = protocolVersions::kNative;
+        std::set<std::int32_t> reachable{protocolVersions::kNative, protocolVersions::kV26_4};
+        std::int32_t expected = protocolVersions::kV26_4;
         for (const LinkEntry& entry : kLinks) {
             // The next one down has to be exactly the version below: a gap in the road is no road.
             const std::span<const ProtocolVersion> known = protocolVersions::known();
@@ -489,7 +489,7 @@ const std::set<std::int32_t>& supported() {
 }
 
 std::unique_ptr<JavaChain> chainFor(std::int32_t protocol, const SubstitutionLabels* labels) {
-    if (protocol == protocolVersions::kNative || !supported().contains(protocol)) {
+    if (protocolVersions::isNativeShape(protocol) || !supported().contains(protocol)) {
         return nullptr;
     }
     std::size_t used = 0;
@@ -500,7 +500,7 @@ std::unique_ptr<JavaChain> chainFor(std::int32_t protocol, const SubstitutionLab
 }
 
 std::int32_t particleAs(std::int32_t protocol, std::int32_t from, std::int32_t id) {
-    if (protocol >= from) {
+    if (protocol >= from || protocolVersions::isNativeShape(protocol)) {
         return id;
     }
     for (const LinkEntry& entry : kLinks) {
@@ -516,7 +516,7 @@ std::int32_t particleAs(std::int32_t protocol, std::int32_t from, std::int32_t i
 }
 
 std::int32_t blockStateAs(std::int32_t protocol, std::int32_t nativeState) {
-    if (protocol == protocolVersions::kNative) {
+    if (protocolVersions::isNativeShape(protocol)) {
         return nativeState;
     }
     std::int32_t state = nativeState;

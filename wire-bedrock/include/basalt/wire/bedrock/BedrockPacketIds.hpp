@@ -11,7 +11,7 @@ inline constexpr int kBedrockProtocols[] = {2168, 2169, 2193, 2225, 2259};
 inline constexpr int kNativeBedrockProtocol = 2259;
 
 /// The game version the native protocol belongs to, as the server list shows it.
-inline constexpr std::string_view kBedrockGameVersion = "1.26.70";
+inline constexpr std::string_view kBedrockGameVersion = "1.26.71";
 
 enum class BedrockPacket : std::uint16_t {
     Login = 1,

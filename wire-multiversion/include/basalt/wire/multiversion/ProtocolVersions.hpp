@@ -22,7 +22,8 @@ namespace protocolVersions {
 
 /// The version this build speaks without translating anything.
 inline constexpr std::int32_t kV26_3 = 777;
-inline constexpr std::int32_t kNative = 778;
+inline constexpr std::int32_t kV26_4 = 778;
+inline constexpr std::int32_t kNative = 779;
 
 inline constexpr std::int32_t kV1_8 = 47;
 inline constexpr std::int32_t kV1_9 = 107;
@@ -76,6 +77,11 @@ inline constexpr std::int32_t kV26_2 = 776;
 
 /// parity: SharedConstants.SNAPSHOT_PROTOCOL_BIT.
 inline constexpr std::int32_t kSnapshotBit = 1 << 30;
+
+/// 26.4 and 26.4.1 put the same bytes on the wire for everything read or written here, so neither is translated.
+[[nodiscard]] constexpr bool isNativeShape(std::int32_t number) noexcept {
+    return number == kV26_4 || number == kNative;
+}
 
 [[nodiscard]] std::span<const ProtocolVersion> known() noexcept;
 

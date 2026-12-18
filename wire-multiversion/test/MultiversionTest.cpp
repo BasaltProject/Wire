@@ -629,7 +629,7 @@ TEST_CASE("sound and block event packets translate across older versions") {
 
 TEST_CASE("every version the gate admits has an unbroken road of links") {
     for (const std::int32_t version : java::javaTranslators::supported()) {
-        if (version == protocolVersions::kNative) {
+        if (protocolVersions::isNativeShape(version)) {
             continue;
         }
         CAPTURE(version);
