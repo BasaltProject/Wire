@@ -1,3 +1,4 @@
+#include <basalt/wire/multiversion/java/CodecElements.hpp>
 #include <basalt/wire/multiversion/java/Link754.hpp>
 #include <basalt/wire/multiversion/java/NamedNbt.hpp>
 #include <basalt/wire/protocol/ProtocolBuffer.hpp>
@@ -169,6 +170,57 @@ struct CutLight {
     return out;
 }
 
+constexpr std::size_t kLoginHeadBytes = 7;
+
+/// parity: `DimensionType.DIRECT_CODEC` of 1.16 bounds the logical height to 0..256.
+void clampLogicalHeight(nbt::NbtCompound& dimension) {
+    if (dimension.getInt("logical_height", 0) > kMaxY + 1) {
+        dimension.putInt("logical_height", kMaxY + 1);
+    }
+}
+
+void clampDimension(nbt::NbtTag& dimension) {
+    if (nbt::NbtCompound* body = dimension.get<nbt::NbtCompound>()) {
+        clampLogicalHeight(*body);
+    }
+}
+
+void clampLogin(MutablePacket& packet) {
+    io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
+    io::ByteBuffer output;
+    output.writeBytes(input.readSpan(kLoginHeadBytes));
+    const std::int32_t worlds = protocol::varInt::read(input);
+    protocol::varInt::write(output, worlds);
+    for (std::int32_t i = 0; i < worlds && !input.failed(); ++i) {
+        protocol::writeString(output, protocol::readString(input));
+    }
+    nbt::NbtTag codec = readNamedTag(input);
+    nbt::NbtTag dimension = readNamedTag(input);
+    if (input.failed()) {
+        return;
+    }
+    forEachCodecElement(codec, "minecraft:dimension_type",
+                        [](nbt::NbtCompound&, nbt::NbtCompound& body) { clampLogicalHeight(body); });
+    clampDimension(dimension);
+    writeNamedNbt(output, codec);
+    writeNamedNbt(output, dimension);
+    output.writeBytes(input.readable());
+    packet.body = output.toVector();
+}
+
+void clampRespawn(MutablePacket& packet) {
+    io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
+    nbt::NbtTag dimension = readNamedTag(input);
+    if (input.failed()) {
+        return;
+    }
+    clampDimension(dimension);
+    io::ByteBuffer output;
+    writeNamedNbt(output, dimension);
+    output.writeBytes(input.readable());
+    packet.body = output.toVector();
+}
+
 } // namespace
 
 bool Link754::clientbound(ProtocolState state, MutablePacket& packet) {
@@ -176,6 +228,12 @@ bool Link754::clientbound(ProtocolState state, MutablePacket& packet) {
         return true;
     }
     switch (packet.nativeId()) {
+    case play::LoginPlayPacket::kId:
+        clampLogin(packet);
+        break;
+    case play::RespawnPacket::kId:
+        clampRespawn(packet);
+        break;
     case play::MapChunkPacket::kId:
         return cutChunk(packet);
     case play::UpdateLightPacket::kId:

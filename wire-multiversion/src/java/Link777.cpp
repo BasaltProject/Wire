@@ -181,6 +181,9 @@ bool renumberParticle(play::SetEntityDataPacket::ParticleValue& particle, const 
 }
 
 constexpr std::int32_t kZombieVillagerType = 159;
+constexpr std::int32_t kFrostbiteType = 57;
+/// Clients see a frostbite as a stray, which has nothing past the fields every mob carries.
+constexpr std::uint8_t kLastMobIndex = 15;
 constexpr std::array<std::int32_t, 4> kFrostbiteConvertingTypes = {156, 69, 39, 160};
 constexpr std::uint8_t kFrostbiteConversionIndex = 19;
 
@@ -208,7 +211,9 @@ void entityData(MutablePacket& packet, const ComposedTables& tables, Shape (*sha
     }
     if (kinds != nullptr) {
         if (const auto kind = kinds->find(data->entityId); kind != kinds->end()) {
-            if (kind->second == kZombieVillagerType) {
+            if (kind->second == kFrostbiteType) {
+                std::erase_if(data->entries, [](const auto& entry) { return entry.index > kLastMobIndex; });
+            } else if (kind->second == kZombieVillagerType) {
                 dropFrostbiteConversion(*data, true);
             } else if (std::ranges::find(kFrostbiteConvertingTypes, kind->second) != kFrostbiteConvertingTypes.end()) {
                 dropFrostbiteConversion(*data, false);
@@ -444,7 +449,7 @@ bool Step26_3::clientbound(ProtocolState state, MutablePacket& packet) {
         io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
         if (const auto spawned = play::SpawnEntityPacket::read(input)) {
             const std::int32_t type = spawned->entityType;
-            if (type == kZombieVillagerType ||
+            if (type == kZombieVillagerType || type == kFrostbiteType ||
                 std::ranges::find(kFrostbiteConvertingTypes, type) != kFrostbiteConvertingTypes.end()) {
                 kinds_[spawned->entityId] = type;
             } else {

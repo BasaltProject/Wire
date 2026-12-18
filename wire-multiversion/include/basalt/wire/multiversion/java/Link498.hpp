@@ -16,7 +16,7 @@ private:
     static void dropSeedAndRespawnScreen(MutablePacket& packet);
     static void dropSeed(MutablePacket& packet);
     static void shortenCoordinates(MutablePacket& packet);
-    static void appendEmptyData(MutablePacket& packet);
+    static void appendDefaultData(MutablePacket& packet);
 };
 
 } // namespace basalt::wire::multiversion::java

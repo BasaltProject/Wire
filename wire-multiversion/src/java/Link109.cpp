@@ -24,6 +24,8 @@ constexpr std::int32_t kUpdateSign = 0x46;
 constexpr std::uint8_t kSignAction = 9;
 constexpr std::uint8_t kConduitAction = 5;
 constexpr std::uint8_t kLastAction = 6;
+// parity: a 1.9 client parses a line strictly, so an empty one has to be an object.
+constexpr std::string_view kEmptyLine = R"({"text":""})";
 
 // parity: the block entities 1.9.2 sends an update for, and the action each one carries.
 constexpr std::array<std::pair<std::string_view, std::uint8_t>, 5> kActions = {{
@@ -44,7 +46,7 @@ constexpr std::array<std::pair<std::string_view, std::uint8_t>, 5> kActions = {{
     io::ByteBuffer out;
     out.writeLong(namedBlockEntities::packBefore1_14(sign.getInt("x"), sign.getInt("y"), sign.getInt("z")));
     for (const char* line : {"Text1", "Text2", "Text3", "Text4"}) {
-        protocol::writeString(out, std::string{sign.getString(line, "\"\"")});
+        protocol::writeString(out, std::string{sign.getString(line, kEmptyLine)});
     }
     return out.toVector();
 }

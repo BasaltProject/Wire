@@ -169,6 +169,8 @@ void skipProfile(io::ByteBuffer& input) {
 }
 
 constexpr std::int32_t kStanding = 0;
+constexpr std::int32_t kLongJumpingIn1_17 = 6;
+constexpr std::int32_t kDyingIn1_14_4 = 6;
 constexpr std::int32_t kSittingIn1_19_3 = 10;
 constexpr std::int32_t kFirstPoseAddedIn1_19 = 8;
 constexpr std::int32_t kFirstPoseAddedIn1_20_3 = 15;
@@ -416,6 +418,13 @@ void EntityDataRewriter::writeEntry(io::ByteBuffer& output, const SetEntityDataP
             }
         }
         if (farEnd_ < protocolVersions::kV1_19 && ordinal >= kFirstPoseAddedIn1_19) {
+            ordinal = kStanding;
+        }
+        // parity: up to 1.16.5 dying is 6, and an ordinal past it disconnects the client.
+        if (farEnd_ < protocolVersions::kV1_17 && ordinal >= kLongJumpingIn1_17) {
+            ordinal = ordinal == kLongJumpingIn1_17 ? kStanding : ordinal - 1;
+        }
+        if (farEnd_ < protocolVersions::kV1_14_4 && ordinal >= kDyingIn1_14_4) {
             ordinal = kStanding;
         }
         value = SetEntityDataPacket::PoseValue{static_cast<Pose>(ordinal)};

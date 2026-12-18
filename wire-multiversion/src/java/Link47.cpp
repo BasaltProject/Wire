@@ -22,6 +22,9 @@ namespace {
 namespace play = protocol::play;
 
 constexpr std::int16_t kEmptySlot = -1;
+/// parity: ContainerPlayer, whose 45 slots end before the off hand 1.9 added.
+constexpr std::int16_t kPlayerMenuSlots = 45;
+constexpr std::uint8_t kPlayerMenu = 0;
 /// parity: ClientboundMoveEntityPacket, numbered as this server does.
 constexpr std::int32_t kMoveEntityPos = 55;
 constexpr std::int32_t kMoveEntityPosRot = 56;
@@ -63,6 +66,8 @@ constexpr std::int32_t kOverworld = 0;
 
 /// parity: `EntityDataSerializer` ended a list with 127 before the indexed format.
 constexpr std::uint8_t kEndOfData = 0x7F;
+/// parity: a 1.8 client throws on a spawn without one entry; this is the byte flags at index 0, clear.
+constexpr std::array<std::uint8_t, 2> kDefaultFlags = {0x00, 0x00};
 
 /// parity: a position was sent in thirty-seconds of a block.
 constexpr double kFixedPoint = 32.0;
@@ -110,6 +115,14 @@ void writeFixed(io::ByteBuffer& output, double x, double y, double z) {
     return values;
 }
 
+void skipStack(io::ByteBuffer& input) {
+    if (input.readShort() != kEmptySlot) {
+        static_cast<void>(input.readByte());
+        static_cast<void>(input.readShort());
+        static_cast<void>(readNamedNbt(input));
+    }
+}
+
 } // namespace
 
 bool Link47::clientbound(ProtocolState state, MutablePacket& packet) {
@@ -144,6 +157,14 @@ bool Link47::clientbound(ProtocolState state, MutablePacket& packet) {
         break;
     case play::SetEquipmentPacket::kId:
         return rewriteEquipment(packet);
+    case play::ContainerSetSlotPacket::kId: {
+        io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
+        const std::uint8_t container = input.readByte();
+        return container != kPlayerMenu || input.readShort() < kPlayerMenuSlots;
+    }
+    case play::ContainerSetContentPacket::kId:
+        dropOffHandSlot(packet);
+        break;
     case play::SoundPacket::kId:
         dropCategory(packet);
         break;
@@ -193,11 +214,7 @@ bool Link47::splitPlacement(MutablePacket& packet) {
     io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
     const std::int64_t pos = input.readLong();
     const std::uint8_t face = input.readByte();
-    if (input.readShort() != kEmptySlot) {
-        static_cast<void>(input.readByte());
-        static_cast<void>(input.readShort());
-        static_cast<void>(readNamedNbt(input));
-    }
+    skipStack(input);
     const std::span<const std::uint8_t> cursor = input.readSpan(kCursorBytes);
     if (input.failed()) {
         return false;
@@ -351,6 +368,7 @@ bool Link47::rewriteSpawn(MutablePacket& packet) {
             output.writeByte(pitch);
             output.writeByte(headPitch);
             output.writeBytes(velocity);
+            output.writeBytes(kDefaultFlags);
             output.writeByte(kEndOfData);
         });
         break;
@@ -370,6 +388,7 @@ bool Link47::rewriteSpawn(MutablePacket& packet) {
             output.writeByte(yaw);
             output.writeByte(pitch);
             output.writeShort(0);
+            output.writeBytes(kDefaultFlags);
             output.writeByte(kEndOfData);
         });
         break;
@@ -478,6 +497,27 @@ bool Link47::rewriteEquipment(MutablePacket& packet) {
         output.writeBytes(input.readable());
     });
     return true;
+}
+
+void Link47::dropOffHandSlot(MutablePacket& packet) {
+    io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
+    if (input.readByte() != kPlayerMenu || input.readShort() <= kPlayerMenuSlots) {
+        return;
+    }
+    const std::span<const std::uint8_t> stacks = input.readable();
+    for (std::int16_t slot = 0; slot < kPlayerMenuSlots; ++slot) {
+        skipStack(input);
+    }
+    if (input.failed()) {
+        return;
+    }
+    const std::span<const std::uint8_t> kept = stacks.first(stacks.size() - input.readableBytes());
+    const std::vector<std::uint8_t> items{kept.begin(), kept.end()};
+    encode(packet, [&](io::ByteBuffer& output) {
+        output.writeByte(kPlayerMenu);
+        output.writeShort(kPlayerMenuSlots);
+        output.writeBytes(items);
+    });
 }
 
 void Link47::dropCategory(MutablePacket& packet) {

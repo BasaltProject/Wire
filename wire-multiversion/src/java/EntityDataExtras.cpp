@@ -64,6 +64,8 @@ constexpr std::array<std::int32_t, 1> kSkeleton = {118};
 
 constexpr std::array<std::int32_t, 5> kZombies = {39, 68, 154, 157, 158};
 constexpr std::array<std::int32_t, 5> kSkeletons = {16, 98, 118, 131, 150};
+// The parched is drawn as a husk, whose field 12 is not a flag.
+constexpr std::array<std::int32_t, 4> kArmedSkeletons = {16, 118, 131, 150};
 constexpr std::array<std::int32_t, 2> kLlamas = {79, 138};
 constexpr std::array<std::int32_t, 4> kChestedHorses = {37, 79, 88, 138};
 constexpr std::array<std::int32_t, 4> kIllagersAndVex = {47, 69, 142, 144};
@@ -130,7 +132,7 @@ constexpr std::array<EntityDataIndexMove, 3> kSwaps404 = {{
 /// parity: Zombie and AbstractSkeleton raised their arms from a field of their own before 1.14.
 constexpr std::array<EntityDataExtra, 2> kExtras404 = {{
     {kZombies, 14, Kind::kFlagFromBit, 15, 4},
-    {kSkeletons, 12, Kind::kFlagFromBit, 15, 4},
+    {kArmedSkeletons, 12, Kind::kFlagFromBit, 15, 4},
 }};
 
 constexpr std::array<EntityDataIndexMove, 2> kSwaps498 = {{

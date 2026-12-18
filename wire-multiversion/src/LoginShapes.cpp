@@ -148,11 +148,14 @@ void writeEncryptionRequest(io::ByteBuffer& out, std::int32_t protocol, const pr
 std::optional<protocol::login::KeyPacket> readEncryptionResponse(std::int32_t protocol, io::ByteBuffer& in) {
     protocol::login::KeyPacket key;
     key.encryptedSecret = protocol::readByteArray(in);
-    if (protocol == versions::kV1_19 || protocol == versions::kV1_19_1) {
-        if (!protocol::readBoolean(in))
-            return std::nullopt;
+    const bool mayBeSigned = protocol == versions::kV1_19 || protocol == versions::kV1_19_1;
+    if (mayBeSigned && !protocol::readBoolean(in)) {
+        // A client holding a profile key signs the challenge instead, so none comes back.
+        (void)in.readLong();
+        (void)protocol::readByteArray(in);
+    } else {
+        key.encryptedChallenge = protocol::readByteArray(in);
     }
-    key.encryptedChallenge = protocol::readByteArray(in);
     if (in.failed())
         return std::nullopt;
     return key;
@@ -174,6 +177,10 @@ void writeLoginSuccess(io::ByteBuffer& out, std::int32_t protocol,
     finished.write(native);
     const auto bytes = native.readable();
     out.writeBytes(bytes.first(bytes.size() - 17));
+}
+
+bool signsChallenge(std::int32_t protocol) noexcept {
+    return protocol == versions::kV1_19 || protocol == versions::kV1_19_1;
 }
 
 bool keepAliveIsVarInt(std::int32_t protocol) noexcept { return protocol <= versions::kV1_12_1; }

@@ -1,4 +1,5 @@
 #include <basalt/wire/multiversion/java/ChatShapes.hpp>
+#include <basalt/wire/multiversion/java/CodecElements.hpp>
 #include <basalt/wire/multiversion/java/LegacyStacks.hpp>
 #include <basalt/wire/multiversion/java/Link758.hpp>
 #include <basalt/wire/multiversion/java/MerchantShapes.hpp>
@@ -302,6 +303,10 @@ void Link758::dropDeathLocation(MutablePacket& packet, std::span<const Field> he
             if (auto* registries = codec.get<nbt::NbtCompound>()) {
                 registries->remove("minecraft:chat_type");
             }
+            // parity: `Biome.BiomeCategory` was still required before 1.19.
+            forEachCodecElement(codec, "minecraft:worldgen/biome", [](nbt::NbtCompound&, nbt::NbtCompound& biome) {
+                biome.putString("category", "none");
+            });
             writeNamedNbt(head, codec);
             break;
         }

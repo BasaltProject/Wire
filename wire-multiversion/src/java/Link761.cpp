@@ -1,4 +1,6 @@
+#include <basalt/wire/multiversion/java/CodecElements.hpp>
 #include <basalt/wire/multiversion/java/Link761.hpp>
+#include <basalt/wire/multiversion/java/NamedNbt.hpp>
 #include <basalt/wire/protocol/ProtocolBuffer.hpp>
 #include <basalt/wire/protocol/VarInt.hpp>
 #include <basalt/wire/protocol/play/EntityData.hpp>
@@ -22,6 +24,42 @@ constexpr std::uint8_t kHurtAnimation = 1;
 
 constexpr std::int32_t kPracticallyForever = 20 * 60 * 60 * 24;
 
+constexpr std::size_t kLoginHeadBytes = 7;
+constexpr double kSnowTemperature = 0.15;
+
+/// parity: 1.19.4 added damage types and trims, and turned `precipitation` into a flag.
+void lowerCodec(nbt::NbtTag& codec) {
+    if (nbt::NbtCompound* root = codec.get<nbt::NbtCompound>()) {
+        root->remove("minecraft:damage_type");
+        root->remove("minecraft:trim_pattern");
+        root->remove("minecraft:trim_material");
+    }
+    forEachCodecElement(codec, "minecraft:worldgen/biome", [](nbt::NbtCompound&, nbt::NbtCompound& biome) {
+        const bool wet = biome.getBoolean("has_precipitation", true);
+        const bool cold = biome.getDouble("temperature", 0.0) < kSnowTemperature;
+        biome.putString("precipitation", !wet ? "none" : cold ? "snow" : "rain");
+    });
+}
+
+void lowerLoginCodec(MutablePacket& packet) {
+    io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
+    io::ByteBuffer output;
+    output.writeBytes(input.readSpan(kLoginHeadBytes));
+    const std::int32_t worlds = protocol::varInt::read(input);
+    protocol::varInt::write(output, worlds);
+    for (std::int32_t i = 0; i < worlds && !input.failed(); ++i) {
+        protocol::writeString(output, protocol::readString(input));
+    }
+    nbt::NbtTag codec = readNamedTag(input);
+    if (input.failed()) {
+        return;
+    }
+    lowerCodec(codec);
+    writeNamedNbt(output, codec);
+    output.writeBytes(input.readable());
+    packet.body = output.toVector();
+}
+
 } // namespace
 
 bool Link761::clientbound(protocol::ProtocolState state, MutablePacket& packet) {
@@ -29,6 +67,9 @@ bool Link761::clientbound(protocol::ProtocolState state, MutablePacket& packet) 
         return true;
     }
     switch (packet.nativeId()) {
+    case play::LoginPlayPacket::kId:
+        lowerLoginCodec(packet);
+        break;
     case play::SpawnEntityPacket::kId: {
         if (packet.spawn == MutablePacket::Spawn::kExperienceOrb || packet.spawn == MutablePacket::Spawn::kPainting) {
             return true;

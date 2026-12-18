@@ -4,6 +4,7 @@
 #include <basalt/wire/multiversion/java/PlayerInfoActions.hpp>
 #include <basalt/wire/protocol/ProtocolBuffer.hpp>
 #include <basalt/wire/protocol/VarInt.hpp>
+#include <basalt/wire/protocol/configuration/ConfigurationPackets.hpp>
 #include <basalt/wire/protocol/login/LoginPackets.hpp>
 #include <basalt/wire/protocol/play/EntityPackets.hpp>
 #include <basalt/wire/protocol/play/InventoryPackets.hpp>
@@ -13,8 +14,12 @@
 #include <basalt/wire/protocol/play/SimplePackets.hpp>
 #include <basalt/wire/protocol/play/WorldPackets.hpp>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
+#include <string>
+#include <vector>
 
 namespace basalt::wire::multiversion::java {
 namespace {
@@ -39,6 +44,58 @@ constexpr std::int32_t kParticlesAll = 0;
     return static_cast<std::uint8_t>(common::safeInt(std::round(degrees * 256.0F / 360.0F)));
 }
 
+/// parity: the `Attributes` names 1.21.2 took the group prefix off.
+[[nodiscard]] std::string groupedAttribute(std::string_view id) {
+    const std::string_view name = id.substr(id.find(':') + 1);
+    constexpr std::array<std::string_view, 6> kPlayer{"block_break_speed",        "block_interaction_range",
+                                                      "entity_interaction_range", "mining_efficiency",
+                                                      "sneaking_speed",           "submerged_mining_speed"};
+    const bool player = name == "sweeping_damage_ratio" || std::ranges::find(kPlayer, name) != kPlayer.end();
+    const std::string_view group = name == "spawn_reinforcements" ? "zombie." : player ? "player." : "generic.";
+    return "minecraft:" + std::string{group} + std::string{name};
+}
+
+void olderEnchantmentEffects(nbt::NbtTag& value) {
+    if (auto* list = value.get<nbt::NbtList>()) {
+        for (std::size_t i = 0; i < list->size(); ++i) {
+            olderEnchantmentEffects((*list)[i]);
+        }
+        return;
+    }
+    auto* compound = value.get<nbt::NbtCompound>();
+    if (compound == nullptr) {
+        return;
+    }
+    const std::vector<std::string> names{compound->names().begin(), compound->names().end()};
+    for (const std::string& name : names) {
+        nbt::NbtTag member = *compound->find(name);
+        olderEnchantmentEffects(member);
+        compound->set(name, std::move(member));
+    }
+    if (compound->contains("attribute")) {
+        compound->putString("attribute", groupedAttribute(compound->getString("attribute")));
+    }
+    if (compound->getString("type") == "minecraft:change_item_damage") {
+        compound->putString("type", "minecraft:damage_item");
+    }
+}
+
+void olderEnchantments(MutablePacket& packet) {
+    io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
+    auto data = protocol::configuration::RegistryDataPacket::read(input);
+    if (!data.has_value() || data->registryId != "minecraft:enchantment") {
+        return;
+    }
+    for (protocol::configuration::RegistryEntry& entry : data->entries) {
+        if (entry.value.has_value()) {
+            olderEnchantmentEffects(*entry.value);
+        }
+    }
+    io::ByteBuffer output;
+    data->write(output);
+    packet.body = output.toVector();
+}
+
 } // namespace
 
 bool Link767::clientbound(ProtocolState state, MutablePacket& packet) {
@@ -49,6 +106,10 @@ bool Link767::clientbound(ProtocolState state, MutablePacket& packet) {
         });
         packet.overrideId(protocol::login::LoginFinishedPacket::kId);
         return true;
+    }
+    if (state == ProtocolState::Configuration &&
+        packet.nativeId() == protocol::configuration::RegistryDataPacket::kId) {
+        olderEnchantments(packet);
     }
     if (state != ProtocolState::Play) {
         return true;

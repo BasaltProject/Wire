@@ -202,7 +202,7 @@ constexpr std::array<LinkEntry, 50> kLinks = {{
     {protocolVersions::kV1_10, &tables210, &plain<Link210>},
     {protocolVersions::kV1_9_4, &tables110, &plain<Link110>},
     {protocolVersions::kV1_9_2, &tables109, &plain<Link109>},
-    {protocolVersions::kV1_9_1, &tables108, &plain<RenumberingLink>},
+    {protocolVersions::kV1_9_1, &tables108, &plain<Link108>},
     {protocolVersions::kV1_9, &tables107, &plain<Link107>},
     {protocolVersions::kV1_8, &tables47, &plain<Link47>},
 }};

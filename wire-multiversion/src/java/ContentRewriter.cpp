@@ -4,6 +4,7 @@
 #include <basalt/wire/multiversion/java/BlockEntityTypes.hpp>
 #include <basalt/wire/multiversion/java/ClickItems.hpp>
 #include <basalt/wire/multiversion/java/ContentRewriter.hpp>
+#include <basalt/wire/multiversion/java/EquipmentSlots.hpp>
 #include <basalt/wire/multiversion/java/Explode777.hpp>
 #include <basalt/wire/multiversion/java/LegacyItemTags.hpp>
 #include <basalt/wire/multiversion/java/LegacyStacks.hpp>
@@ -429,6 +430,10 @@ bool ContentRewriter::rewriteClientbound(ProtocolState state, MutablePacket& pac
         auto equipment = decode(packet, [](io::ByteBuffer& in) { return play::SetEquipmentPacket::read(in); });
         if (!equipment.has_value()) {
             return true;
+        }
+        dropLaterSlots(*equipment, farEnd_);
+        if (equipment->slots.empty()) {
+            return false;
         }
         for (play::SetEquipmentPacket::Slot& slot : equipment->slots) {
             slot.stack = stack(slot.stack);

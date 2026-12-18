@@ -8,8 +8,11 @@
 #include <basalt/wire/protocol/play/PlayerStatePackets.hpp>
 #include <basalt/wire/protocol/play/WorldPackets.hpp>
 
+#include <algorithm>
+#include <array>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace basalt::wire::multiversion::java {
@@ -41,6 +44,29 @@ struct LoginHead {
     std::vector<std::string> worlds;
     nbt::NbtTag codec;
 };
+
+/// parity: the trim patterns 1.20 added, whose templates a 1.19.4 client has no items for.
+void dropNewTrimPatterns(nbt::NbtTag& codec) {
+    static constexpr std::array<std::string_view, 5> kAdded = {
+        "minecraft:wayfinder", "minecraft:shaper", "minecraft:silence", "minecraft:raiser", "minecraft:host"};
+    nbt::NbtCompound* root = codec.get<nbt::NbtCompound>();
+    nbt::NbtTag* holder = root != nullptr ? root->find("minecraft:trim_pattern") : nullptr;
+    nbt::NbtCompound* table = holder != nullptr ? holder->get<nbt::NbtCompound>() : nullptr;
+    const nbt::NbtList* values = table != nullptr ? table->getList("value") : nullptr;
+    if (values == nullptr) {
+        return;
+    }
+    nbt::NbtList kept;
+    for (const nbt::NbtTag& value : *values) {
+        const nbt::NbtCompound* entry = value.get<nbt::NbtCompound>();
+        if (entry != nullptr && std::ranges::find(kAdded, entry->getString("name")) == kAdded.end()) {
+            nbt::NbtCompound renumbered = *entry;
+            renumbered.putInt("id", static_cast<std::int32_t>(kept.size()));
+            static_cast<void>(kept.push(nbt::NbtTag::ofCompound(std::move(renumbered))));
+        }
+    }
+    table->set("value", nbt::NbtTag::ofList(std::move(kept)));
+}
 
 } // namespace
 
@@ -161,6 +187,7 @@ void Link762::dropPortalCooldown(MutablePacket& packet, bool afterLogin) {
             head.worlds.push_back(protocol::readString(input));
         }
         head.codec = readNamedTag(input);
+        dropNewTrimPatterns(head.codec);
     }
     const std::string dimensionType = protocol::readString(input);
     const std::string worldName = protocol::readString(input);

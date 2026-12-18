@@ -34,6 +34,9 @@ void writeEncryptionRequest(io::ByteBuffer& out, std::int32_t protocol, const pr
 void writeLoginSuccess(io::ByteBuffer& out, std::int32_t protocol,
                        const protocol::login::LoginFinishedPacket& finished);
 
+/// Whether a client of this version may answer the encryption request with a signature.
+[[nodiscard]] bool signsChallenge(std::int32_t protocol) noexcept;
+
 /// Up to 1.12.1 keepalive ids are varints; afterwards they are longs.
 [[nodiscard]] bool keepAliveIsVarInt(std::int32_t protocol) noexcept;
 

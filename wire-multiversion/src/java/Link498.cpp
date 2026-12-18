@@ -27,6 +27,8 @@ constexpr std::int32_t kAddPlayer = 0x05;
 
 /// parity: `EntityDataSerializer` ends a list with an index of 255.
 constexpr std::uint8_t kEndOfData = 0xFF;
+constexpr std::uint8_t kFlagsIndex = 0;
+constexpr std::uint8_t kByteType = 0;
 
 [[nodiscard]] std::int32_t biomeOf(std::span<const std::int32_t> biomes, std::int32_t column) {
     const std::int32_t x = (column % kColumnSide) / kBiomeCell;
@@ -56,7 +58,7 @@ bool Link498::clientbound(protocol::ProtocolState state, MutablePacket& packet) 
         break;
     case play::SpawnEntityPacket::kId:
         if (packet.id == kAddMob || packet.id == kAddPlayer) {
-            appendEmptyData(packet);
+            appendDefaultData(packet);
         }
         break;
     default:
@@ -149,9 +151,13 @@ void Link498::shortenCoordinates(MutablePacket& packet) {
     });
 }
 
-void Link498::appendEmptyData(MutablePacket& packet) {
+// parity: clients up to 1.10.2 throw on a spawn whose data list is empty, so it carries the default flags.
+void Link498::appendDefaultData(MutablePacket& packet) {
     encode(packet, [&](io::ByteBuffer& output) {
         output.writeBytes(packet.body);
+        output.writeByte(kFlagsIndex);
+        output.writeByte(kByteType);
+        output.writeByte(0);
         output.writeByte(kEndOfData);
     });
 }

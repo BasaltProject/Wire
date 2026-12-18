@@ -13,6 +13,7 @@ basalt_module(wire-multiversion
         src/java/AdvancementLayouts.cpp
         src/java/ClickItems.cpp
         src/java/ContentRewriter.cpp
+        src/java/EquipmentSlots.cpp
         src/java/EntitySpawns.cpp
         src/java/OlderPaintings.cpp
         src/java/MapLayouts.cpp

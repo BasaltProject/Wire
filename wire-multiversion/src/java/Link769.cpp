@@ -16,7 +16,11 @@
 #include <basalt/wire/protocol/play/UiPackets.hpp>
 #include <basalt/wire/text/ComponentNbt.hpp>
 
+#include <algorithm>
+#include <array>
 #include <cstdint>
+#include <string>
+#include <string_view>
 
 namespace basalt::wire::multiversion::java {
 namespace {
@@ -35,6 +39,64 @@ constexpr std::size_t kSpawnAngleBytes = 3;
     return tag;
 }
 
+/// parity: the `ingredient` of `TrimMaterial` up to 1.21.4.
+[[nodiscard]] std::string_view trimIngredient(std::string_view asset) {
+    constexpr std::array<std::pair<std::string_view, std::string_view>, 11> kIngredients{{
+        {"amethyst", "minecraft:amethyst_shard"},
+        {"copper", "minecraft:copper_ingot"},
+        {"diamond", "minecraft:diamond"},
+        {"emerald", "minecraft:emerald"},
+        {"gold", "minecraft:gold_ingot"},
+        {"iron", "minecraft:iron_ingot"},
+        {"lapis", "minecraft:lapis_lazuli"},
+        {"netherite", "minecraft:netherite_ingot"},
+        {"quartz", "minecraft:quartz"},
+        {"redstone", "minecraft:redstone"},
+        {"resin", "minecraft:resin_brick"},
+    }};
+    const auto found = std::ranges::find(kIngredients, asset, &std::pair<std::string_view, std::string_view>::first);
+    return found == kIngredients.end() ? "minecraft:iron_ingot" : found->second;
+}
+
+/// 1.21.5 reshaped wolf variants and took the items out of the trim registries.
+void olderVariant(std::string_view registry, nbt::NbtCompound& element) {
+    if (registry == "minecraft:trim_material") {
+        element.putString("ingredient", std::string{trimIngredient(element.getString("asset_name"))});
+    } else if (registry == "minecraft:trim_pattern") {
+        element.putString("template_item",
+                          std::string{element.getString("asset_id")} + "_armor_trim_smithing_template");
+    } else if (registry == "minecraft:wolf_variant") {
+        const nbt::NbtCompound* assets = element.getCompound("assets");
+        if (assets == nullptr) {
+            return;
+        }
+        nbt::NbtCompound flat;
+        for (const std::string_view texture : {"wild", "tame", "angry"}) {
+            flat.putString(std::string{texture} + "_texture", std::string{assets->getString(texture)});
+        }
+        flat.set("biomes", nbt::NbtTag::ofList(nbt::NbtList{}));
+        element = std::move(flat);
+    }
+}
+
+void rewriteRegistry(MutablePacket& packet) {
+    io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
+    auto data = protocol::configuration::RegistryDataPacket::read(input);
+    if (!data.has_value() ||
+        (data->registryId != "minecraft:trim_material" && data->registryId != "minecraft:trim_pattern" &&
+         data->registryId != "minecraft:wolf_variant")) {
+        return;
+    }
+    for (protocol::configuration::RegistryEntry& entry : data->entries) {
+        if (nbt::NbtCompound* element = entry.value ? entry.value->get<nbt::NbtCompound>() : nullptr) {
+            olderVariant(data->registryId, *element);
+        }
+    }
+    io::ByteBuffer output;
+    data->write(output);
+    packet.body = output.toVector();
+}
+
 /// 1.21.5 renamed click and hover events inside text components; a 1.21.4 client only knows the old names.
 template <typename Packet>
 void rewriteText(MutablePacket& packet) {
@@ -49,6 +111,39 @@ void rewriteText(MutablePacket& packet) {
         value->write(output);
     }
     packet.body = output.toVector();
+}
+
+/// parity: 1.21.4 names the two team rules where 1.21.5 numbers them.
+void rewriteTeam(MutablePacket& packet) {
+    constexpr std::array<std::string_view, 4> kVisibility{"always", "never", "hideForOtherTeams", "hideForOwnTeam"};
+    constexpr std::array<std::string_view, 4> kCollision{"always", "never", "pushOtherTeams", "pushOwnTeam"};
+    io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
+    io::ByteBuffer output;
+    const auto text = [&] {
+        const auto component = text::componentNbt::deserialize(protocol::readAnonymousNbt(input));
+        const text::componentNbt::ScopedLegacyEvents legacy;
+        protocol::writeAnonymousNbt(output, text::componentNbt::serialize(component));
+    };
+    const auto rule = [&](const std::array<std::string_view, 4>& names) {
+        const auto id = static_cast<std::size_t>(protocol::varInt::read(input));
+        protocol::writeString(output, names[id < names.size() ? id : 0]);
+    };
+    protocol::writeString(output, protocol::readString(input));
+    const std::uint8_t method = input.readByte();
+    output.writeByte(method);
+    if (method == play::SetPlayerTeamPacket::kMethodAdd || method == play::SetPlayerTeamPacket::kMethodChange) {
+        text();
+        output.writeByte(input.readByte());
+        rule(kVisibility);
+        rule(kCollision);
+        protocol::varInt::write(output, protocol::varInt::read(input));
+        text();
+        text();
+    }
+    output.writeBytes(input.readable());
+    if (!input.failed()) {
+        packet.body = output.toVector();
+    }
 }
 
 } // namespace
@@ -66,6 +161,10 @@ bool Link769::clientbound(ProtocolState state, MutablePacket& packet) {
         packet.nativeId() == protocol::configuration::ConfigurationDisconnectPacket::kId) {
         rewriteText<protocol::configuration::ConfigurationDisconnectPacket>(packet);
         return RenumberingLink::clientbound(state, packet);
+    }
+    if (state == ProtocolState::Configuration &&
+        packet.nativeId() == protocol::configuration::RegistryDataPacket::kId) {
+        rewriteRegistry(packet);
     }
     if (state != ProtocolState::Play) {
         return RenumberingLink::clientbound(state, packet);
@@ -93,7 +192,7 @@ bool Link769::clientbound(ProtocolState state, MutablePacket& packet) {
         rewriteText<play::SetScorePacket>(packet);
         return RenumberingLink::clientbound(state, packet);
     case play::SetPlayerTeamPacket::kId:
-        rewriteText<play::SetPlayerTeamPacket>(packet);
+        rewriteTeam(packet);
         return RenumberingLink::clientbound(state, packet);
     case play::DisguisedChatPacket::kId:
         rewriteText<play::DisguisedChatPacket>(packet);

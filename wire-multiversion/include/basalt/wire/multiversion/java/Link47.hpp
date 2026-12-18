@@ -48,6 +48,7 @@ private:
     [[nodiscard]] static bool rewriteEquipment(MutablePacket& packet);
 
     static void dropCategory(MutablePacket& packet);
+    static void dropOffHandSlot(MutablePacket& packet);
     void dropTeleportId(MutablePacket& packet);
 
     void rememberDimension(MutablePacket& packet, bool afterEntityAndGamemode);

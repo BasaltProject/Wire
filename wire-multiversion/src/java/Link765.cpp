@@ -4,6 +4,7 @@
 #include <basalt/wire/multiversion/java/MerchantShapes.hpp>
 #include <basalt/wire/protocol/ProtocolBuffer.hpp>
 #include <basalt/wire/protocol/VarInt.hpp>
+#include <basalt/wire/protocol/configuration/ConfigurationPackets.hpp>
 #include <basalt/wire/protocol/login/LoginPackets.hpp>
 #include <basalt/wire/protocol/play/ChatPackets.hpp>
 #include <basalt/wire/protocol/play/EntityPackets.hpp>
@@ -29,6 +30,58 @@ using protocol::ProtocolState;
 
 constexpr std::int32_t kContinues = 0x80;
 
+/// Up to 1.20.4 the armour a trim material overrides is named without its namespace.
+void unnamespaceTrimArmour(MutablePacket& packet) {
+    io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
+    auto data = protocol::configuration::RegistryDataPacket::read(input);
+    if (!data.has_value() || data->registryId != "minecraft:trim_material") {
+        return;
+    }
+    for (protocol::configuration::RegistryEntry& entry : data->entries) {
+        nbt::NbtCompound* material = entry.value ? entry.value->get<nbt::NbtCompound>() : nullptr;
+        const nbt::NbtCompound* overrides =
+            material != nullptr ? material->getCompound("override_armor_materials") : nullptr;
+        if (overrides == nullptr) {
+            continue;
+        }
+        nbt::NbtCompound plain;
+        for (std::size_t i = 0; i < overrides->size(); ++i) {
+            const std::string& name = overrides->names()[i];
+            plain.set(name.substr(name.find(':') + 1), overrides->values()[i]);
+        }
+        material->set("override_armor_materials", nbt::NbtTag::ofCompound(std::move(plain)));
+    }
+    io::ByteBuffer output;
+    data->write(output);
+    packet.body = output.toVector();
+}
+
+/// Up to 1.20.4 the bounds of a uniform light level hang under `value`.
+void wrapUniformLight(MutablePacket& packet) {
+    io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
+    auto data = protocol::configuration::RegistryDataPacket::read(input);
+    if (!data.has_value() || data->registryId != "minecraft:dimension_type") {
+        return;
+    }
+    for (protocol::configuration::RegistryEntry& entry : data->entries) {
+        nbt::NbtCompound* dimension = entry.value ? entry.value->get<nbt::NbtCompound>() : nullptr;
+        nbt::NbtTag* light = dimension != nullptr ? dimension->find("monster_spawn_light_level") : nullptr;
+        nbt::NbtCompound* provider = light != nullptr ? light->get<nbt::NbtCompound>() : nullptr;
+        if (provider == nullptr || !provider->contains("min_inclusive")) {
+            continue;
+        }
+        nbt::NbtCompound range;
+        range.putInt("min_inclusive", provider->getInt("min_inclusive", 0));
+        range.putInt("max_inclusive", provider->getInt("max_inclusive", 7));
+        provider->remove("min_inclusive");
+        provider->remove("max_inclusive");
+        provider->set("value", nbt::NbtTag::ofCompound(std::move(range)));
+    }
+    io::ByteBuffer output;
+    data->write(output);
+    packet.body = output.toVector();
+}
+
 } // namespace
 
 bool Link765::clientbound(ProtocolState state, MutablePacket& packet) {
@@ -38,6 +91,11 @@ bool Link765::clientbound(ProtocolState state, MutablePacket& packet) {
             packet.body.pop_back();
         }
         return true;
+    }
+    if (state == ProtocolState::Configuration &&
+        packet.nativeId() == protocol::configuration::RegistryDataPacket::kId) {
+        unnamespaceTrimArmour(packet);
+        wrapUniformLight(packet);
     }
     if (state != ProtocolState::Play) {
         return true;

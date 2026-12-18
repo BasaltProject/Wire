@@ -1,5 +1,6 @@
 #include <basalt/wire/multiversion/ProtocolVersions.hpp>
 #include <basalt/wire/multiversion/java/BlockEntityTypes.hpp>
+#include <basalt/wire/multiversion/java/CodecElements.hpp>
 #include <basalt/wire/multiversion/java/JavaTranslators.hpp>
 #include <basalt/wire/multiversion/java/Link756.hpp>
 #include <basalt/wire/multiversion/java/NamedBlockEntities.hpp>
@@ -240,7 +241,12 @@ void Link756::dropSimulationDistance(MutablePacket& packet) {
     for (std::int32_t i = 0; i < worlds && !input.failed(); ++i) {
         worldNames.push_back(protocol::readString(input));
     }
-    const nbt::NbtTag codec = readNamedTag(input);
+    nbt::NbtTag codec = readNamedTag(input);
+    // parity: `Biome` read its terrain shape until 1.18.
+    forEachCodecElement(codec, "minecraft:worldgen/biome", [](nbt::NbtCompound&, nbt::NbtCompound& biome) {
+        biome.set("depth", nbt::NbtTag::ofFloat(0.125F));
+        biome.set("scale", nbt::NbtTag::ofFloat(0.05F));
+    });
     const nbt::NbtTag dimension = readNamedTag(input);
     const std::string worldName = protocol::readString(input);
     const std::int64_t hashedSeed = input.readLong();

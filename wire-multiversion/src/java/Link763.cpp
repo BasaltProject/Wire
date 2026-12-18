@@ -26,7 +26,9 @@ using protocol::ProtocolState;
 constexpr std::string_view kDimensionType = "minecraft:dimension_type";
 constexpr std::string_view kChatType = "minecraft:chat_type";
 
-constexpr std::array<std::string_view, 3> kCodecRegistries = {kDimensionType, "minecraft:worldgen/biome", kChatType};
+constexpr std::array<std::string_view, 6> kCodecRegistries = {
+    kDimensionType,          "minecraft:worldgen/biome", kChatType,
+    "minecraft:damage_type", "minecraft:trim_pattern",   "minecraft:trim_material"};
 
 constexpr std::int32_t kContinues = 0x80;
 

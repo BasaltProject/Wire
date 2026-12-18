@@ -2,13 +2,17 @@
 #include <basalt/wire/multiversion/java/PlayerInfoActions.hpp>
 #include <basalt/wire/protocol/ProtocolBuffer.hpp>
 #include <basalt/wire/protocol/VarInt.hpp>
+#include <basalt/wire/protocol/configuration/ConfigurationPackets.hpp>
 #include <basalt/wire/protocol/play/EntityPackets.hpp>
 #include <basalt/wire/protocol/play/InventoryPackets.hpp>
 #include <basalt/wire/protocol/play/PlayPackets.hpp>
 #include <basalt/wire/protocol/play/PlayerStatePackets.hpp>
 #include <basalt/wire/protocol/play/VehiclePackets.hpp>
 
+#include <algorithm>
+#include <array>
 #include <cstdint>
+#include <string_view>
 
 namespace basalt::wire::multiversion::java {
 
@@ -32,11 +36,42 @@ constexpr std::uint8_t kSteerDismount = 2;
 constexpr std::int32_t kPressShift = 0;
 constexpr std::int32_t kReleaseShift = 1;
 
+/// 1.21.4 dropped `item_model_index` from trim materials and renamed their armour overrides.
+void olderTrimMaterials(MutablePacket& packet) {
+    constexpr std::array<std::string_view, 10> kByModelIndex{"quartz", "iron",    "netherite", "redstone", "copper",
+                                                             "gold",   "emerald", "diamond",   "lapis",    "amethyst"};
+    io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
+    auto data = protocol::configuration::RegistryDataPacket::read(input);
+    if (!data.has_value() || data->registryId != "minecraft:trim_material") {
+        return;
+    }
+    for (protocol::configuration::RegistryEntry& entry : data->entries) {
+        nbt::NbtCompound* material = entry.value ? entry.value->get<nbt::NbtCompound>() : nullptr;
+        if (material == nullptr) {
+            continue;
+        }
+        const auto found = std::ranges::find(kByModelIndex, material->getString("asset_name"));
+        const auto rank = found == kByModelIndex.end() ? 0 : found - kByModelIndex.begin() + 1;
+        material->putFloat("item_model_index", static_cast<float>(rank) / 10.0F);
+        if (const nbt::NbtCompound* overrides = material->getCompound("override_armor_assets")) {
+            material->set("override_armor_materials", nbt::NbtTag::ofCompound(nbt::NbtCompound{*overrides}));
+            material->remove("override_armor_assets");
+        }
+    }
+    io::ByteBuffer output;
+    data->write(output);
+    packet.body = output.toVector();
+}
+
 } // namespace
 
 bool Link768::clientbound(protocol::ProtocolState state, MutablePacket& packet) {
     if (!RenumberingLink::clientbound(state, packet)) {
         return false;
+    }
+    if (state == protocol::ProtocolState::Configuration &&
+        packet.nativeId() == protocol::configuration::RegistryDataPacket::kId) {
+        olderTrimMaterials(packet);
     }
     if (state != protocol::ProtocolState::Play) {
         return true;
