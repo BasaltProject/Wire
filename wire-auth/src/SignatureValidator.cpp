@@ -85,6 +85,18 @@ std::vector<std::uint8_t> profileKeyPayload(const common::Uuid& profileId, std::
     return payload;
 }
 
+std::vector<std::uint8_t> legacyProfileKeyPayload(std::int64_t expiresAt, std::span<const std::uint8_t> publicKeyDer) {
+    constexpr std::size_t kPemLine = 76;
+    const std::string encoded = common::base64::encode(publicKeyDer);
+    std::string pem = std::to_string(expiresAt) + "-----BEGIN RSA PUBLIC KEY-----\n";
+    for (std::size_t at = 0; at < encoded.size(); at += kPemLine) {
+        pem += encoded.substr(at, kPemLine);
+        pem += '\n';
+    }
+    pem += "-----END RSA PUBLIC KEY-----\n";
+    return {pem.begin(), pem.end()};
+}
+
 ServicesKeySet::ServicesKeySet() = default;
 
 ServicesKeySet::ServicesKeySet(ServicesKeySet&&) noexcept = default;

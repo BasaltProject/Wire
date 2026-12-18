@@ -44,6 +44,10 @@ private:
 [[nodiscard]] std::vector<std::uint8_t> profileKeyPayload(const common::Uuid& profileId, std::int64_t expiresAt,
                                                           std::span<const std::uint8_t> publicKeyDer);
 
+/// parity: the 1.19 `ProfilePublicKey.Data.signedPayload`: expiry and the key as PEM, without the profile id.
+[[nodiscard]] std::vector<std::uint8_t> legacyProfileKeyPayload(std::int64_t expiresAt,
+                                                                std::span<const std::uint8_t> publicKeyDer);
+
 /// parity: authlib ServicesKeySet PROFILE_KEY: a set that could not be fetched is empty and validates nothing.
 class ServicesKeySet {
 public:

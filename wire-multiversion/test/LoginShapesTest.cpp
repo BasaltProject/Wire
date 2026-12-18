@@ -37,6 +37,31 @@ TEST_CASE("the login of each version before 1.20.2 reads back to the native shap
     }
 }
 
+TEST_CASE("a 1.19.2 login keeps the profile key and the signature that answers the challenge") {
+    basalt::wire::io::ByteBuffer start;
+    basalt::wire::protocol::writeString(start, "Steve");
+    basalt::wire::protocol::writeBoolean(start, true);
+    start.writeLong(42);
+    basalt::wire::protocol::writeByteArray(start, std::vector<std::uint8_t>{1, 2});
+    basalt::wire::protocol::writeByteArray(start, std::vector<std::uint8_t>{3});
+    basalt::wire::protocol::writeBoolean(start, false);
+    const auto read = shapes::readClientLoginStart(versions::kV1_19_1, start);
+    REQUIRE(read.has_value());
+    REQUIRE(read->key.has_value());
+    CHECK(read->key->expiresAt == 42);
+    CHECK(read->key->publicKey == std::vector<std::uint8_t>{1, 2});
+
+    basalt::wire::io::ByteBuffer reply;
+    basalt::wire::protocol::writeByteArray(reply, std::vector<std::uint8_t>{9});
+    basalt::wire::protocol::writeBoolean(reply, false);
+    reply.writeLong(7);
+    basalt::wire::protocol::writeByteArray(reply, std::vector<std::uint8_t>{4, 5});
+    const auto signature = shapes::readChallengeSignature(versions::kV1_19_1, reply);
+    REQUIRE(signature.has_value());
+    CHECK(signature->salt == 7);
+    CHECK(signature->signature == std::vector<std::uint8_t>{4, 5});
+}
+
 TEST_CASE("a chain reads an old client's login start and writes its login success the way that version shapes them") {
     const common::Uuid id{0x0123456789abcdefULL, 0xfedcba9876543210ULL};
     for (const std::int32_t protocol : {versions::kV1_8, versions::kV1_16_2, versions::kV1_18_2, versions::kV1_20}) {

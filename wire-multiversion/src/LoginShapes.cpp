@@ -100,41 +100,67 @@ std::optional<std::vector<std::uint8_t>> loginFinishedToNative(std::int32_t prot
     return std::vector<std::uint8_t>{bytes.begin(), bytes.end()};
 }
 
-std::optional<std::string> readClientLoginName(std::int32_t protocol, io::ByteBuffer& in) {
-    auto name = protocol::readString(in, protocol::login::LoginStartPacket::kMaxNameLength);
+std::optional<ClientLoginStart> readClientLoginStart(std::int32_t protocol, io::ByteBuffer& in) {
+    ClientLoginStart start;
+    start.name = protocol::readString(in, protocol::login::LoginStartPacket::kMaxNameLength);
     if (in.failed())
         return std::nullopt;
-    const auto skipKey = [&] {
+    const auto readKey = [&] {
         if (protocol::readBoolean(in)) {
-            (void)in.readLong();
+            ClientProfileKey key;
+            key.expiresAt = in.readLong();
             const auto keyBytes = protocol::varInt::read(in);
             if (keyBytes < 0 || keyBytes > 4096)
                 return false;
-            (void)in.readSpan(static_cast<std::size_t>(keyBytes));
+            const auto publicKey = in.readSpan(static_cast<std::size_t>(keyBytes));
+            key.publicKey.assign(publicKey.begin(), publicKey.end());
             const auto signatureBytes = protocol::varInt::read(in);
             if (signatureBytes < 0 || signatureBytes > 4096)
                 return false;
-            (void)in.readSpan(static_cast<std::size_t>(signatureBytes));
+            const auto signature = in.readSpan(static_cast<std::size_t>(signatureBytes));
+            key.signature.assign(signature.begin(), signature.end());
+            start.key = std::move(key);
         }
         return !in.failed();
     };
-    const auto skipUuid = [&] {
+    const auto readOptionalUuid = [&] {
         if (protocol::readBoolean(in))
-            (void)protocol::readUuid(in);
+            start.profileId = protocol::readUuid(in);
     };
     if (protocol >= versions::kV1_20_2) {
-        (void)protocol::readUuid(in);
+        start.profileId = protocol::readUuid(in);
     } else if (protocol >= versions::kV1_19_3) {
-        skipUuid();
+        readOptionalUuid();
     } else if (protocol >= versions::kV1_19) {
-        if (!skipKey())
+        if (!readKey())
             return std::nullopt;
         if (protocol >= versions::kV1_19_1)
-            skipUuid();
+            readOptionalUuid();
     }
     if (in.failed() || in.readableBytes() != 0)
         return std::nullopt;
-    return name;
+    return start;
+}
+
+std::optional<ChallengeSignature> readChallengeSignature(std::int32_t protocol, io::ByteBuffer& in) {
+    if (!signsChallenge(protocol))
+        return std::nullopt;
+    (void)protocol::readByteArray(in);
+    if (protocol::readBoolean(in))
+        return std::nullopt;
+    ChallengeSignature challenge;
+    challenge.salt = in.readLong();
+    challenge.signature = protocol::readByteArray(in);
+    if (in.failed())
+        return std::nullopt;
+    return challenge;
+}
+
+std::optional<std::string> readClientLoginName(std::int32_t protocol, io::ByteBuffer& in) {
+    auto start = readClientLoginStart(protocol, in);
+    if (!start)
+        return std::nullopt;
+    return std::move(start->name);
 }
 
 void writeEncryptionRequest(io::ByteBuffer& out, std::int32_t protocol, const protocol::login::HelloPacket& hello) {
