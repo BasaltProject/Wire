@@ -239,8 +239,9 @@ std::expected<PluginManifest, ManifestError> PluginManifest::parse(std::string_v
         return std::unexpected(ManifestError{std::string{*id} + " does not say which 'api' it was written for"});
     }
     const std::optional<std::string_view> main = table->string("main");
-    if (!main.has_value() || !main->ends_with(".wasm")) {
-        return std::unexpected(ManifestError{std::string{*id} + " needs a 'main' naming its .wasm module"});
+    if (!main.has_value() || !(main->ends_with(".wasm") || main->ends_with(".lua"))) {
+        return std::unexpected(
+            ManifestError{std::string{*id} + " needs a 'main' naming its .wasm module or .lua script"});
     }
     const std::int64_t abi = table->integer("abi").value_or(0);
     if (abi != PluginManifest::kWasmAbi) {
