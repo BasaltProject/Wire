@@ -40,6 +40,9 @@ public:
 
     void set(std::string_view key, JsonValue value);
 
+    /// Adds a member the caller knows is not there yet.
+    void append(std::string_view key, JsonValue value);
+
     friend bool operator==(const JsonObject&, const JsonObject&);
 
 private:

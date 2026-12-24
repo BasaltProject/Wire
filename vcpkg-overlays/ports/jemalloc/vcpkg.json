@@ -1,0 +1,14 @@
+{
+  "name": "jemalloc",
+  "version": "5.4.0",
+  "description": "A general purpose malloc that emphasizes fragmentation avoidance and scalable concurrency support",
+  "homepage": "https://jemalloc.net/",
+  "license": "BSD-2-Clause",
+  "supports": "linux",
+  "dependencies": [
+    {
+      "name": "vcpkg-make",
+      "host": true
+    }
+  ]
+}

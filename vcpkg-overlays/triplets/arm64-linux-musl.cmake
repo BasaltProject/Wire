@@ -6,3 +6,5 @@ set(VCPKG_BUILD_TYPE release)
 set(VCPKG_C_FLAGS "-fno-omit-frame-pointer")
 set(VCPKG_CXX_FLAGS "-stdlib=libc++ -fno-omit-frame-pointer")
 set(VCPKG_ENV_PASSTHROUGH_UNTRACKED CC CXX)
+# jemalloc must be built for the largest arm64 page size to start on 4K, 16K and 64K kernels
+set(VCPKG_MAKE_CONFIGURE_OPTIONS "--with-lg-page=16")

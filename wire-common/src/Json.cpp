@@ -4,9 +4,12 @@
 #include <charconv>
 #include <cstdint>
 #include <simdjson.h>
+#include <unordered_set>
 
 namespace basalt::wire::common {
 namespace {
+
+constexpr std::size_t kIndexedObjectSize = 32;
 
 std::expected<JsonValue, JsonError> convert(simdjson::dom::element element, int depth) {
     if (depth > kJsonMaxDepth) {
@@ -52,13 +55,21 @@ std::expected<JsonValue, JsonError> convert(simdjson::dom::element element, int 
         return JsonValue::ofArray(std::move(out));
     }
     case simdjson::dom::element_type::OBJECT: {
+        const simdjson::dom::object object{element};
         JsonObject out;
-        for (auto [key, child] : simdjson::dom::object{element}) {
+        // `set` looks for the key among all of them, which is quadratic for something like a language table.
+        std::unordered_set<std::string_view> seen;
+        const bool indexed = object.size() > kIndexedObjectSize;
+        for (auto [key, child] : object) {
             auto converted = convert(child, depth + 1);
             if (!converted) {
                 return converted;
             }
-            out.set(key, std::move(*converted));
+            if (indexed && seen.insert(key).second) {
+                out.append(key, std::move(*converted));
+            } else {
+                out.set(key, std::move(*converted));
+            }
         }
         return JsonValue::ofObject(std::move(out));
     }
@@ -191,6 +202,11 @@ void JsonObject::set(std::string_view key, JsonValue value) {
 
 bool operator==(const JsonObject& lhs, const JsonObject& rhs) {
     return lhs.names_ == rhs.names_ && lhs.values_ == rhs.values_;
+}
+
+void JsonObject::append(std::string_view key, JsonValue value) {
+    names_.emplace_back(key);
+    values_.push_back(std::move(value));
 }
 
 JsonValue::JsonValue() : storage_(Null{}) {}
