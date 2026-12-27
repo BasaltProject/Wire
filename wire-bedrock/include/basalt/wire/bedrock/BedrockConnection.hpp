@@ -6,6 +6,7 @@
 #include <basalt/wire/bedrock/BedrockKeys.hpp>
 #include <basalt/wire/bedrock/BedrockPacketIds.hpp>
 #include <basalt/wire/bedrock/BedrockPackets.hpp>
+#include <basalt/wire/bedrock/BedrockResourcePacks.hpp>
 #include <basalt/wire/bedrock/BedrockTransport.hpp>
 
 #include <cstdint>
@@ -50,6 +51,9 @@ public:
     /// Called once the client is past the resource packs and is waiting to be told about a world.
     void onReady(ReadyHandler handler) { onReady_ = std::move(handler); }
 
+    /// Must be set before the client reaches the resource pack step; none is offered otherwise.
+    void offerPacks(std::shared_ptr<const BedrockResourcePackOffer> offer) { offer_ = std::move(offer); }
+
     void onPacket(PacketHandler handler) { onPacket_ = std::move(handler); }
 
     /// The login must be signed by this key (DER), which the wire proved the peer holds.
@@ -78,6 +82,8 @@ private:
     void onLoginPacket(io::ByteBuffer& body);
     void onResourcePackResponse(io::ByteBuffer& body);
     void beginResourcePacks();
+    void onResourcePackChunkRequest(io::ByteBuffer& body);
+    void sendPackStack();
     void sendRaw(std::span<const std::uint8_t> payload);
 
     BedrockTransport& transport_;
@@ -91,6 +97,8 @@ private:
     BatchSettings batch_;
     std::unique_ptr<BedrockCipher> cipher_;
     std::vector<std::uint8_t> expectedIdentity_;
+    std::shared_ptr<const BedrockResourcePackOffer> offer_;
+    BedrockPackDownload download_;
 
     LoginHandler onLogin_;
     ReadyHandler onReady_;

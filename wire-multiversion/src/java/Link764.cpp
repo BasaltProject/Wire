@@ -3,6 +3,7 @@
 #include <basalt/wire/multiversion/java/PlayerInfoActions.hpp>
 #include <basalt/wire/protocol/ProtocolBuffer.hpp>
 #include <basalt/wire/protocol/VarInt.hpp>
+#include <basalt/wire/protocol/configuration/ConfigurationPackets.hpp>
 #include <basalt/wire/protocol/play/ChatPackets.hpp>
 #include <basalt/wire/protocol/play/HudPackets.hpp>
 #include <basalt/wire/protocol/play/InventoryPackets.hpp>
@@ -21,6 +22,8 @@ using protocol::ProtocolState;
 /// parity: ClientboundServerDataPacket, numbered as this server does.
 constexpr std::int32_t kServerData = 89;
 
+constexpr std::int32_t kResourcePack764 = 0x42;
+constexpr std::int32_t kConfigResourcePack764 = 0x06;
 constexpr std::size_t kUuidBytes = 16;
 constexpr std::size_t kSignatureBytes = 256;
 /// parity: FilterMask.Type.PARTIALLY_FILTERED, the one followed by its bit set.
@@ -39,9 +42,53 @@ void writeChatType(io::ByteBuffer& input, io::ByteBuffer& output) {
     protocol::varInt::write(output, protocol::varInt::read(input));
 }
 
+/// Before 1.20.3 a client holds one pack, named by no id, and its prompt is json.
+void dropPackId(MutablePacket& packet) {
+    io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
+    io::ByteBuffer output;
+    input.skip(kUuidBytes);
+    protocol::writeString(output, protocol::readString(input));
+    protocol::writeString(output, protocol::readString(input));
+    protocol::writeBoolean(output, protocol::readBoolean(input));
+    const bool prompted = protocol::readBoolean(input);
+    protocol::writeBoolean(output, prompted);
+    if (prompted) {
+        nbtTextAsJson(input, output);
+    }
+    if (!input.failed()) {
+        packet.body = output.toVector();
+    }
+}
+
+bool isPackPush(ProtocolState state, const MutablePacket& packet) {
+    using protocol::configuration::ResourcePackPushPacket;
+    return (state == ProtocolState::Play && packet.nativeId() == ResourcePackPushPacket::kPlayId) ||
+           (state == ProtocolState::Configuration && packet.nativeId() == ResourcePackPushPacket::kConfigurationId);
+}
+
 } // namespace
 
+bool Link764::serverbound(ProtocolState state, MutablePacket& packet) {
+    using protocol::configuration::ResourcePackResponsePacket;
+    const bool answer =
+        (state == ProtocolState::Play && packet.nativeId() == ResourcePackResponsePacket::kPlayId) ||
+        (state == ProtocolState::Configuration && packet.nativeId() == ResourcePackResponsePacket::kConfigurationId);
+    if (answer) {
+        // The nil id stands for "the pack", which is all such a client can have been offered.
+        std::vector<std::uint8_t> named(kUuidBytes, 0);
+        named.insert(named.end(), packet.body.begin(), packet.body.end());
+        packet.body = std::move(named);
+    }
+    return true;
+}
+
 bool Link764::clientbound(ProtocolState state, MutablePacket& packet) {
+    if (isPackPush(state, packet)) {
+        dropPackId(packet);
+        // 1.20.3 renamed the packet, so the id tables do not carry it across by name.
+        packet.overrideId(state == ProtocolState::Play ? kResourcePack764 : kConfigResourcePack764);
+        return true;
+    }
     if (state != ProtocolState::Play) {
         return true;
     }

@@ -2,6 +2,7 @@
 #include <basalt/wire/multiversion/java/Link110.hpp>
 #include <basalt/wire/protocol/ProtocolBuffer.hpp>
 #include <basalt/wire/protocol/VarInt.hpp>
+#include <basalt/wire/protocol/configuration/ConfigurationPackets.hpp>
 #include <basalt/wire/protocol/play/HudPackets.hpp>
 
 #include <algorithm>
@@ -16,6 +17,21 @@ constexpr std::int32_t kNamedSound = 0x19;
 constexpr float kPitchSteps = 63.0F;
 
 } // namespace
+
+bool Link110::serverbound(protocol::ProtocolState state, MutablePacket& packet) {
+    using protocol::configuration::ResourcePackResponsePacket;
+    if (state == protocol::ProtocolState::Play && packet.nativeId() == ResourcePackResponsePacket::kPlayId) {
+        // Before 1.10 the answer repeated the pack's hash ahead of the status.
+        io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
+        static_cast<void>(protocol::readString(input));
+        const std::span<const std::uint8_t> rest = input.readable();
+        if (input.failed()) {
+            return false;
+        }
+        packet.body.assign(rest.begin(), rest.end());
+    }
+    return true;
+}
 
 bool Link110::clientbound(protocol::ProtocolState state, MutablePacket& packet) {
     if (state != protocol::ProtocolState::Play || packet.nativeId() != protocol::play::SoundPacket::kId) {

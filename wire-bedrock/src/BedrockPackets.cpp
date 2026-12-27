@@ -22,6 +22,8 @@
 namespace basalt::wire::bedrock {
 namespace {
 
+constexpr std::uint32_t kMaxRequestedPacks = 256;
+
 void writeBool(io::ByteBuffer& buffer, bool value) { buffer.writeByte(value ? 1 : 0); }
 
 /// Only this one field does; every other coordinate on the wire is zigzag.
@@ -322,40 +324,35 @@ std::optional<LoginRequest> readLogin(io::ByteBuffer& buffer) {
     return login;
 }
 
-std::optional<ResourcePackResponse> readResourcePackResponse(io::ByteBuffer& buffer, const int protocol) {
-    const std::uint32_t status = writesNativeShapes(protocol) ? readVarUInt(buffer) + 1 : buffer.readByte();
+std::optional<ResourcePackAnswer> readResourcePackResponse(io::ByteBuffer& buffer, const int protocol) {
+    const bool native = writesNativeShapes(protocol);
+    const std::uint32_t status = native ? readVarUInt(buffer) + 1 : buffer.readByte();
     if (buffer.failed() || status < 1 || status > 4) {
         return std::nullopt;
     }
-    return static_cast<ResourcePackResponse>(status);
+    ResourcePackAnswer answer{.response = static_cast<ResourcePackResponse>(status), .packs = {}};
+    if (answer.response != ResourcePackResponse::SendPacks) {
+        return answer;
+    }
+    if (native) {
+        static_cast<void>(readString(buffer, 64));
+    }
+    const std::uint32_t count = native ? readVarUInt(buffer) : readShortLE(buffer);
+    if (buffer.failed() || count > kMaxRequestedPacks) {
+        return std::nullopt;
+    }
+    for (std::uint32_t index = 0; index < count; ++index) {
+        answer.packs.push_back(readString(buffer, 100));
+    }
+    if (buffer.failed()) {
+        return std::nullopt;
+    }
+    return answer;
 }
 
 void writePlayStatus(io::ByteBuffer& buffer, PlayStatus status) { buffer.writeInt(static_cast<std::int32_t>(status)); }
 
 void writeServerToClientHandshake(io::ByteBuffer& buffer, std::string_view jwt) { writeString(buffer, jwt); }
-
-void writeResourcePacksInfo(io::ByteBuffer& buffer, const int protocol) {
-    writeBool(buffer, false);
-    writeBool(buffer, false);
-    writeBool(buffer, false);
-    writeBool(buffer, false);
-    writeUuid(buffer, 0, 0);
-    writeString(buffer, "");
-    if (writesNativeShapes(protocol)) {
-        writeVarUInt(buffer, 0);
-    } else {
-        writeShortLE(buffer, 0);
-    }
-}
-
-void writeResourcePackStack(io::ByteBuffer& buffer, std::string_view gameVersion) {
-    writeBool(buffer, false);
-    writeVarUInt(buffer, 0);
-    writeString(buffer, gameVersion);
-    writeIntLE(buffer, 0);
-    writeBool(buffer, false);
-    writeBool(buffer, false);
-}
 
 void writeDisconnect(io::ByteBuffer& buffer, std::string_view reason) {
     writeVarInt(buffer, 0);

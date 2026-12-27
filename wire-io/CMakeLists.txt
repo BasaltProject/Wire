@@ -20,6 +20,7 @@ basalt_module(wire-io
         src/UdpSocket.cpp
         src/ZipReader.cpp
         src/ZipWriter.cpp
+        src/HttpFile.cpp
         src/Zstd.cpp
     DEPENDS basalt::wire-common
     PRIVATE_DEPENDS basalt::zlib basalt::zstd basalt::cares

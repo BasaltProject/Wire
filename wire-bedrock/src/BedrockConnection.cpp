@@ -78,6 +78,9 @@ void BedrockConnection::handlePacket(BedrockPacket packet, io::ByteBuffer& body)
     case BedrockPacket::ResourcePackClientResponse:
         onResourcePackResponse(body);
         return;
+    case BedrockPacket::ResourcePackChunkRequest:
+        onResourcePackChunkRequest(body);
+        return;
     case BedrockPacket::Disconnect:
         state_ = BedrockState::Closed;
         return;
@@ -190,9 +193,19 @@ void BedrockConnection::beginResourcePacks() {
     scratch_.clear();
     writePlayStatus(scratch_, PlayStatus::LoginSuccess);
     sendPacket(BedrockPacket::PlayStatus, scratch_.readable());
+    if (!offer_) {
+        offer_ = std::make_shared<const BedrockResourcePackOffer>();
+    }
     scratch_.clear();
-    writeResourcePacksInfo(scratch_, protocolVersion_);
+    writeResourcePacksInfo(scratch_, *offer_);
     sendPacket(BedrockPacket::ResourcePacksInfo, scratch_.readable());
+    flush();
+}
+
+void BedrockConnection::sendPackStack() {
+    scratch_.clear();
+    writeResourcePackStack(scratch_, *offer_, "*");
+    sendPacket(BedrockPacket::ResourcePackStack, scratch_.readable());
     flush();
 }
 
@@ -200,21 +213,19 @@ void BedrockConnection::onResourcePackResponse(io::ByteBuffer& body) {
     if (state_ != BedrockState::ResourcePacks) {
         return;
     }
-    const auto response = readResourcePackResponse(body, protocolVersion_);
-    if (!response) {
+    const auto answer = readResourcePackResponse(body, protocolVersion_);
+    if (!answer) {
         disconnect("bad resource pack response");
         return;
     }
 
-    switch (*response) {
+    switch (answer->response) {
     case ResourcePackResponse::HaveAllPacks:
-        scratch_.clear();
-        writeResourcePackStack(scratch_, "*");
-        sendPacket(BedrockPacket::ResourcePackStack, scratch_.readable());
-        flush();
+        sendPackStack();
         return;
     case ResourcePackResponse::Completed:
         state_ = BedrockState::Playing;
+        download_ = {};
         if (onReady_) {
             onReady_();
         }
@@ -223,11 +234,30 @@ void BedrockConnection::onResourcePackResponse(io::ByteBuffer& body) {
         disconnect("the resource packs were refused");
         return;
     case ResourcePackResponse::SendPacks:
-        scratch_.clear();
-        writeResourcePackStack(scratch_, "*");
-        sendPacket(BedrockPacket::ResourcePackStack, scratch_.readable());
+        for (const BedrockResourcePack* pack : download_.request(*offer_, answer->packs)) {
+            scratch_.clear();
+            writeResourcePackDataInfo(scratch_, *pack);
+            sendPacket(BedrockPacket::ResourcePackDataInfo, scratch_.readable());
+        }
         flush();
         return;
+    }
+}
+
+void BedrockConnection::onResourcePackChunkRequest(io::ByteBuffer& body) {
+    if (state_ != BedrockState::ResourcePacks) {
+        return;
+    }
+    const auto request = readResourcePackChunkRequest(body);
+    if (!request) {
+        disconnect("bad resource pack chunk request");
+        return;
+    }
+    if (const auto chunk = download_.take(*request)) {
+        scratch_.clear();
+        writeResourcePackChunk(scratch_, *chunk->pack, chunk->index);
+        sendPacket(BedrockPacket::ResourcePackChunkData, scratch_.readable());
+        flush();
     }
 }
 

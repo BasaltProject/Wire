@@ -4,6 +4,8 @@
 
 #include "Channel.hpp"
 
+#include <basalt/wire/io/HttpFile.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cerrno>
@@ -151,8 +153,13 @@ void Relay::takeFromClient() {
             fromClient_.clear();
             return;
         }
-        // parity: a legacy ping is not framed, so it is relayed as it comes.
-        raw_ = fromClient_[used] == 0xFE;
+        const std::span<const std::uint8_t> opening = std::span{fromClient_}.subspan(used);
+        const bool http = wire::io::httpFile::mayBeRequest(opening);
+        if (http && opening.size() < 4) {
+            return;
+        }
+        // parity: a legacy ping is not framed, so it is relayed as it comes, and neither is a pack download.
+        raw_ = http || opening.front() == 0xFE;
         started_ = true;
         toLink_.insert(toLink_.end(), fromClient_.begin(), fromClient_.begin() + static_cast<std::ptrdiff_t>(used));
     }

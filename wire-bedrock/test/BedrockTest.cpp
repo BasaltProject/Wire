@@ -838,3 +838,30 @@ TEST_CASE("a token counts as verified only with a loaded key, the issuer and an 
     CHECK(keys.verify(*good));
     CHECK_FALSE(keys.verify(*expired));
 }
+
+// Each chunk once: a client asking again must not be able to make the server send the pack twice.
+TEST_CASE("a bedrock resource pack is handed over chunk by chunk and only once") {
+    const auto pack =
+        BedrockResourcePack::of(common::Uuid{1, 2}, "1.0.0", std::vector<std::uint8_t>(kResourcePackChunkSize + 10, 7));
+    BedrockResourcePackOffer offer{.packs = {pack}, .required = false};
+    BedrockPackDownload download;
+    const std::vector<std::string> wanted{pack->key(), pack->key()};
+    REQUIRE(download.request(offer, wanted).size() == 1);
+
+    io::ByteBuffer body;
+    writeString(body, pack->key());
+    writeIntLE(body, 1);
+    const auto request = readResourcePackChunkRequest(body);
+    REQUIRE(request.has_value());
+    const auto chunk = download.take(*request);
+    REQUIRE(chunk.has_value());
+    CHECK_FALSE(download.take(*request).has_value());
+
+    io::ByteBuffer data;
+    writeResourcePackChunk(data, *chunk->pack, chunk->index);
+    CHECK(readString(data, 100) == pack->key());
+    CHECK(readIntLE(data) == 1);
+    data.skip(8);
+    CHECK(readIntLE(data) == 10);
+    CHECK(data.readableBytes() == 10);
+}
