@@ -69,6 +69,13 @@ public:
                                                                                       std::uint16_t port);
     [[nodiscard]] static std::expected<TcpConnection, SocketError> connectNonBlocking(const TcpAddress& address);
 
+    /// Takes ownership of a stream socket accepted elsewhere, naming the peer it stands for.
+    [[nodiscard]] static TcpConnection adopt(std::int64_t handle, std::string remoteAddress, std::uint16_t remotePort) {
+        TcpConnection adopted{handle, std::move(remoteAddress)};
+        adopted.remotePort_ = remotePort;
+        return adopted;
+    }
+
     [[nodiscard]] std::expected<void, SocketError> setNonBlocking(bool enabled = true);
 
     [[nodiscard]] std::expected<bool, SocketError> finishConnect();
