@@ -319,7 +319,8 @@ std::vector<JavaPack> PackCatalogue::javaPacks(const std::int32_t protocol) {
         }
     }
     std::vector<JavaPack> offered;
-    if (single && !local.empty()) {
+    // A client that holds one pack gets the folder merged, unless an address outranks it.
+    if (single && !local.empty() && state->listed.front().source.has_value()) {
         if (const std::optional<JavaPack> merged = build(*state, protocol, local)) {
             offered.push_back(*merged);
         }
