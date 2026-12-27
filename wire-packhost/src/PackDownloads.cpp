@@ -30,8 +30,10 @@ constexpr std::int32_t kStallSeconds = 20;
 
 #if defined(_WIN32)
 using Handle = SOCKET;
+using Length = int;
 #else
 using Handle = int;
+using Length = std::size_t;
 #endif
 
 void limitStalls(const std::int64_t handle) {
@@ -48,7 +50,7 @@ void limitStalls(const std::int64_t handle) {
 
 std::size_t peek(const std::int64_t handle, std::array<std::uint8_t, 5>& into) {
     const auto got = ::recv(static_cast<Handle>(handle), static_cast<char*>(static_cast<void*>(into.data())),
-                            static_cast<int>(into.size()), MSG_PEEK);
+                            static_cast<Length>(into.size()), MSG_PEEK);
     return got > 0 ? static_cast<std::size_t>(got) : 0;
 }
 
