@@ -118,7 +118,7 @@ private:
         if (gStopSignal == 0) {
             return;
         }
-        const int number = gStopSignal;
+        const auto number = static_cast<int>(gStopSignal);
         gStopSignal = 0;
         stopping_ = true;
         static_cast<void>(::kill(child_, number));
@@ -134,7 +134,7 @@ private:
         for (const Relay& relay : relays_) {
             relay.watch(watched);
         }
-        static_cast<void>(::poll(watched.data(), watched.size(), 100));
+        static_cast<void>(::poll(watched.data(), static_cast<nfds_t>(watched.size()), 100));
         // The control channel first: a restart announced there changes what the links' bytes mean.
         if ((watched[0].revents & (POLLIN | POLLHUP)) != 0) {
             readControl();
@@ -262,7 +262,7 @@ private:
             for (const Relay& relay : relays_) {
                 relay.watch(watched);
             }
-            static_cast<void>(::poll(watched.data(), watched.size(), 50));
+            static_cast<void>(::poll(watched.data(), static_cast<nfds_t>(watched.size()), 50));
             std::size_t at = 0;
             for (Relay& relay : relays_) {
                 relay.turn(std::span{watched}.subspan(at, 2), Clock::now());
