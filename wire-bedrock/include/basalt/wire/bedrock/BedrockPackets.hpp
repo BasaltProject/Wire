@@ -123,7 +123,13 @@ enum class ResourcePackResponse : std::uint8_t {
     Completed = 4,
 };
 
-[[nodiscard]] std::optional<ResourcePackResponse> readResourcePackResponse(io::ByteBuffer& buffer, int protocol);
+struct ResourcePackAnswer {
+    ResourcePackResponse response = ResourcePackResponse::Refused;
+    /// Filled for `SendPacks` only: `uuid_version` of each pack the client wants sent.
+    std::vector<std::string> packs;
+};
+
+[[nodiscard]] std::optional<ResourcePackAnswer> readResourcePackResponse(io::ByteBuffer& buffer, int protocol);
 
 enum class PlayStatus : std::int32_t {
     LoginSuccess = 0,
@@ -135,10 +141,6 @@ enum class PlayStatus : std::int32_t {
 void writePlayStatus(io::ByteBuffer& buffer, PlayStatus status);
 
 void writeServerToClientHandshake(io::ByteBuffer& buffer, std::string_view jwt);
-
-void writeResourcePacksInfo(io::ByteBuffer& buffer, int protocol);
-
-void writeResourcePackStack(io::ByteBuffer& buffer, std::string_view gameVersion);
 
 void writeDisconnect(io::ByteBuffer& buffer, std::string_view reason);
 

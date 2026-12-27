@@ -36,6 +36,7 @@ basalt_module(wire-bedrock
         src/BedrockSoundNames.cpp
         src/BedrockSounds.cpp
         src/BedrockPackets.cpp
+        src/BedrockResourcePacks.cpp
         src/BedrockTokenKeys.cpp
         src/BedrockTypes.cpp
         src/RakFrame.cpp

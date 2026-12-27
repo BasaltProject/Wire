@@ -3,6 +3,7 @@
 #include <basalt/wire/multiversion/java/NamedNbt.hpp>
 #include <basalt/wire/protocol/ProtocolBuffer.hpp>
 #include <basalt/wire/protocol/VarInt.hpp>
+#include <basalt/wire/protocol/configuration/ConfigurationPackets.hpp>
 #include <basalt/wire/protocol/play/BitStorage.hpp>
 #include <basalt/wire/protocol/play/BlockEntityPackets.hpp>
 #include <basalt/wire/protocol/play/EntityPackets.hpp>
@@ -224,6 +225,17 @@ void clampRespawn(MutablePacket& packet) {
 } // namespace
 
 bool Link754::clientbound(ProtocolState state, MutablePacket& packet) {
+    if (state == ProtocolState::Play && packet.nativeId() == protocol::configuration::ResourcePackPushPacket::kPlayId) {
+        // Only the address and the hash: 1.17 added whether the pack is required and its prompt.
+        io::ByteBuffer input = io::ByteBuffer::wrap(packet.body);
+        io::ByteBuffer output;
+        protocol::writeString(output, protocol::readString(input));
+        protocol::writeString(output, protocol::readString(input));
+        if (!input.failed()) {
+            packet.body = output.toVector();
+        }
+        return true;
+    }
     if (state != ProtocolState::Play) {
         return true;
     }
