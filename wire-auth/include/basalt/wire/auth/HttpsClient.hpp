@@ -21,6 +21,8 @@ namespace basalt::wire::auth {
 struct HttpsResponse {
     std::int32_t status = 0;
     std::vector<std::uint8_t> body;
+    /// Where a redirect points; requests never follow one on their own.
+    std::string location{};
 
     [[nodiscard]] bool ok() const noexcept { return status >= 200 && status < 300; }
 

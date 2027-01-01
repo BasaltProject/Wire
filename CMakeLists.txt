@@ -62,5 +62,5 @@ add_subdirectory(wire-packhost)
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/BasaltJni.cmake)
 if(BASALT_JNI_INCLUDE_DIR)
-    add_subdirectory(wire-shim)
+    add_subdirectory(wire-java)
 endif()
