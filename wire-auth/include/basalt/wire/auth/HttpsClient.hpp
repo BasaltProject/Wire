@@ -70,6 +70,19 @@ using HttpsProgress = std::function<void(std::size_t bytesSoFar)>;
                                                                  std::string_view extraHeaders = {},
                                                                  const HttpsOptions& options = {});
 
+struct HttpsRequest {
+    std::string_view method = "GET";
+    std::string_view url;
+    std::span<const std::uint8_t> body;
+    /// Whole header lines, each with its CRLF.
+    std::string_view extraHeaders;
+    std::size_t maxBytes = kDefaultMaxBytes;
+};
+
+/// Call on a bounded worker, like `httpsGetBounded`.
+[[nodiscard]] std::expected<HttpsResponse, HttpsError>
+httpsSendBounded(const HttpsRequest& request, const BoundedHttpsOptions& options, const HttpsProgress& onProgress = {});
+
 /// Call on a bounded worker: local trust and resolver configuration reads are blocking file operations.
 [[nodiscard]] std::expected<HttpsResponse, HttpsError> httpsGetBounded(std::string_view url, std::size_t maxBytes,
                                                                        const BoundedHttpsOptions& options,
