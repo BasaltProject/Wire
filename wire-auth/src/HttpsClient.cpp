@@ -486,6 +486,9 @@ std::expected<HttpsResponse, HttpsError> detail::decodeHttpsResponse(std::span<c
             std::ranges::any_of(value, [](unsigned char c) { return (c < 32 && c != '\t') || c == 127; })) {
             return error("the answer had an invalid header field");
         }
+        if (equal(name, "Location")) {
+            response.location = std::string{value};
+        }
         if (equal(name, "Content-Length")) {
             if (length || value.empty()) {
                 return error("the answer had an ambiguous content length");
