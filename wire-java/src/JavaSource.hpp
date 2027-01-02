@@ -58,4 +58,7 @@ struct JavaPublisher {
 
 /// Makes the libraries of a Termux Java look for each other inside `home`.
 [[nodiscard]] std::expected<void, std::string> searchBesideJava(const std::filesystem::path& home);
+
+/// Lets the libraries of a Java find `libjvm` by its name, which only musl needs help with.
+[[nodiscard]] std::expected<void, std::string> nameLibjvm(const std::filesystem::path& libjvm);
 } // namespace basalt::wire::java

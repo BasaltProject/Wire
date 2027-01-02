@@ -106,6 +106,9 @@ std::expected<std::unique_ptr<JavaMachine>, JavaMachineError> JavaMachine::creat
 #else
     if (options.engine == JavaEngine::HotSpot) {
         loadBundledLibraries(std::filesystem::path{options.libjvm}.parent_path().parent_path() / kBundledFolder);
+        if (const auto named = nameLibjvm(options.libjvm); !named.has_value()) {
+            return std::unexpected(JavaMachineError{"cannot load " + options.libjvm + ": " + named.error()});
+        }
     }
     void* library = dlopen(options.libjvm.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (library == nullptr) {

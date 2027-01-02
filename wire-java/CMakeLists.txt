@@ -9,6 +9,7 @@ basalt_module(wire-java
         src/JavaPackages.cpp
         src/JavaStart.cpp
         src/JavaVendors.cpp
+        src/MuslLibraryName.cpp
         src/Tar.cpp
     DEPENDS basalt::wire-common
     PRIVATE_DEPENDS basalt::wire-auth basalt::wire-io basalt::monocypher
